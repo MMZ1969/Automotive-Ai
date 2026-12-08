@@ -2,8 +2,13 @@
 // (/api/diagnose) and backend/diagnosis-eval.js so tests run the exact prompt
 // users get. Change wording here, not in server.js.
 import { formatSpecsForPrompt } from "./vehicleSpecs.js";
-export const DIAGNOSIS_MODEL = "claude-sonnet-4-5";
-export const DIAGNOSIS_MAX_TOKENS = 3000;
+// claude-sonnet-4-5 was retired 2026-11-30. Sonnet 5.5 runs with
+// thinking: between_tools (set in server.js) so it answers like 4.5 did.
+export const DIAGNOSIS_MODEL = "claude-sonnet-5-5";
+export const DIAGNOSIS_EFFORT = "medium";
+// Was 3000. Notes the model writes between web searches now count toward
+// this too, so leave headroom. Only tokens actually generated are billed.
+export const DIAGNOSIS_MAX_TOKENS = 4000;
 export const DIAGNOSIS_MAX_SEARCHES = 4;
 
 // verifiedSpecs: rows from getVerifiedSpecs() (src/lib/vehicleSpecs.js). When

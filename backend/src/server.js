@@ -9,7 +9,7 @@ import xss from "xss";
 dotenv.config();
 
 import prisma from "./lib/prisma.js";
-import { buildDiagnosisPrompt, DIAGNOSIS_MODEL, DIAGNOSIS_MAX_TOKENS, DIAGNOSIS_MAX_SEARCHES } from "./lib/diagnosisPrompt.js";
+import { buildDiagnosisPrompt, DIAGNOSIS_MODEL, DIAGNOSIS_MAX_TOKENS, DIAGNOSIS_MAX_SEARCHES, DIAGNOSIS_EFFORT } from "./lib/diagnosisPrompt.js";
 import { getVerifiedSpecs } from "./lib/vehicleSpecs.js";
 import authMiddleware from "./middleware/authMiddleware.js";
 
@@ -593,6 +593,11 @@ app.post("/api/diagnose", authMiddleware, async (req, res) => {
         // Was 1500 — a 3-search shocks answer used 1314, so longer procedures
         // risked truncated JSON. Only tokens actually generated are billed.
         max_tokens: DIAGNOSIS_MAX_TOKENS,
+        // Sonnet 5.5 thinks before answering unless told otherwise, and that
+        // thinking counts against max_tokens. between_tools = no up-front
+        // thinking (how Sonnet 4.5 ran); "disabled" is a 400 on this model.
+        thinking: { type: "between_tools" },
+        output_config: { effort: DIAGNOSIS_EFFORT },
         tools: [{ type: "web_search_20250305", name: "web_search", max_uses: DIAGNOSIS_MAX_SEARCHES }],
         messages: [
           {
@@ -842,8 +847,10 @@ app.post("/api/scan-receipt", authMiddleware, async (req, res) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-5",
+        model: "claude-sonnet-5-5",
         max_tokens: 500,
+        thinking: { type: "between_tools" },
+        output_config: { effort: "medium" },
         messages: [
           {
             role: "user",
@@ -877,7 +884,7 @@ app.post("/api/scan-receipt", authMiddleware, async (req, res) => {
     if (!data.content || !data.content[0]) {
       return res.status(500).json({ error: "AI service error" });
     }
-    const text = data.content[0].text;
+    const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       return res.status(500).json({ error: "Invalid AI response" });
@@ -907,8 +914,10 @@ app.post("/api/voice-log", authMiddleware, async (req, res) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-5",
+        model: "claude-sonnet-5-5",
         max_tokens: 500,
+        thinking: { type: "between_tools" },
+        output_config: { effort: "medium" },
         messages: [
           {
             role: "user",
@@ -933,7 +942,7 @@ Voice transcript: "${transcript}"`,
     if (!data.content || !data.content[0]) {
       return res.status(500).json({ error: "AI service error" });
     }
-    const text = data.content[0].text;
+    const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       return res.status(500).json({ error: "Invalid AI response" });
