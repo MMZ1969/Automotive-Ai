@@ -177,6 +177,7 @@ export async function getLeaderboard(req, res) {
         email: { notIn: TEST_ACCOUNT_EMAILS },
         emailVerified: true,
         isBanned: false,
+        isAdmin: false,
       },
       orderBy: { repPoints: "desc" },
       take: 20,
@@ -214,6 +215,7 @@ export async function getLeaderboard(req, res) {
           jobsCompletedAsDiyer,
           partsSold,
           reviewsReceived,
+          answerLikes,
         ] = await Promise.all([
           prisma.post.groupBy({
             by: ["postType"],
@@ -226,6 +228,13 @@ export async function getLeaderboard(req, res) {
           prisma.job.count({ where: { userId: user.id, status: "COMPLETED" } }),
           prisma.part.count({ where: { userId: user.id, status: "SOLD" } }),
           prisma.review.findMany({ where: { mechanicId: user.id }, select: { rating: true } }),
+          prisma.like.count({
+            where: {
+              comment: { userId: user.id },
+              userId: { not: user.id },
+              createdAt: { gte: new Date("2026-12-08T00:00:00Z") },
+            },
+          }),
         ]);
 
         const questionPosts = postsByType.find((p) => p.postType === "QUESTION")?._count || 0;
@@ -237,6 +246,7 @@ export async function getLeaderboard(req, res) {
           { label: "Questions Asked", count: questionPosts, rep: questionPosts * 2, icon: "❓" },
           { label: "Likes Received", count: likesReceived, rep: likesReceived * 2, icon: "❤️" },
           { label: "Comments Received", count: commentsReceived, rep: commentsReceived * 1, icon: "💬" },
+          { label: "Answers Liked", count: answerLikes, rep: answerLikes * 2, icon: "🏁" },
           { label: "Diagnoses Run", count: user.totalDiagnoses, rep: user.totalDiagnoses * 5, icon: "🔧" },
           { label: "Car Shows Created", count: user._count.carShows, rep: user._count.carShows * 10, icon: "🎪" },
           { label: "Jobs Completed (Mechanic)", count: jobsCompletedAsMechanic, rep: jobsCompletedAsMechanic * 8, icon: "🏁" },

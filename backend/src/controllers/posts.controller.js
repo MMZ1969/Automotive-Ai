@@ -384,6 +384,9 @@ export const addReply = async (req, res) => {
   }
 };
 
+// Comment likes started earning rep on this date (deploy of 2026-12-07).
+const COMMENT_LIKE_REP_SINCE = new Date("2026-12-08T00:00:00Z");
+
 // TOGGLE LIKE ON A COMMENT
 export const toggleCommentLike = async (req, res) => {
   try {
@@ -401,9 +404,25 @@ export const toggleCommentLike = async (req, res) => {
       await prisma.like.delete({
         where: { commentId_userId: { commentId, userId } },
       });
+      // Only take back rep that was actually given: likes from before
+      // COMMENT_LIKE_REP_SINCE never awarded any.
+      if (comment.userId !== userId && existing.createdAt >= COMMENT_LIKE_REP_SINCE) {
+        await prisma.user.update({
+          where: { id: comment.userId },
+          data: { repPoints: { decrement: 2 } },
+        });
+      }
       return res.json({ liked: false });
     } else {
       await prisma.like.create({ data: { commentId, userId } });
+
+      // A 🏁 on someone's comment/answer earns them +2, same as a post like.
+      if (comment.userId !== userId) {
+        await prisma.user.update({
+          where: { id: comment.userId },
+          data: { repPoints: { increment: 2 } },
+        });
+      }
 
       res.json({ liked: true });
 
