@@ -3,10 +3,11 @@ import { useTheme } from "@context/ThemeContext";
 import api from "@lib/api";
 import { ensureFirebaseAuth } from "@lib/firebaseAuth";
 import * as ImagePicker from "expo-image-picker";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { setOpenChat } from "@lib/push";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -78,6 +79,14 @@ export default function ChatScreen() {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
   const conversationId = typeof id === "string" ? parseInt(id) : null;
+
+  // No banner for this chat's own messages while it's on screen (lib/push.ts).
+  useFocusEffect(
+    useCallback(() => {
+      setOpenChat(conversationId);
+      return () => setOpenChat(null);
+    }, [conversationId])
+  );
 
   const fetchMessages = async () => {
     if (!conversationId) return;

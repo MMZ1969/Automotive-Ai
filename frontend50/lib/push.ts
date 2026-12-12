@@ -57,6 +57,24 @@ const COPY: Record<PushReason, { title: string; body: string }> = {
   },
 };
 
+// Foreground pushes. From SDK 58 they show by default when no handler is set
+// (before, with no handler, they were hidden while the app was open). Show
+// them everywhere except a message for the chat that's open on screen.
+// Message pushes carry { type: "MESSAGE", conversationId } (backend 12/12).
+let openChatId: number | null = null;
+export function setOpenChat(conversationId: number | null) {
+  openChatId = conversationId;
+}
+export function installForegroundHandler() {
+  Notifications.setNotificationHandler({
+    handleNotification: async (notification) => {
+      const data: any = notification.request.content.data || {};
+      const hide = data.type === "MESSAGE" && openChatId != null && Number(data.conversationId) === openChatId;
+      return { shouldShowBanner: !hide, shouldShowList: !hide, shouldPlaySound: !hide, shouldSetBadge: true };
+    },
+  });
+}
+
 async function ensureAndroidChannel() {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync("default", {

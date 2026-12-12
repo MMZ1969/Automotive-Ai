@@ -2,6 +2,7 @@ import { AuthProvider, useAuth } from "@context/AuthContext";
 import { LogProvider } from "@context/LogContext";
 import { ThemeProvider } from "@context/ThemeContext";
 import { VehicleProvider } from "@context/VehicleContext";
+import { installForegroundHandler } from "@lib/push";
 import { track } from "@lib/track";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
@@ -30,6 +31,9 @@ function BannedScreen() {
   );
 }
 
+// Foreground push behaviour (SDK 58 shows banners by default); see lib/push.ts.
+installForegroundHandler();
+
 function RouteGuard() {
   const { user, loading } = useAuth();
   const segments = useSegments();
@@ -51,6 +55,8 @@ function RouteGuard() {
     const data: any = lastResponse.notification.request.content.data || {};
     if (data.type === "REMINDER" && data.vehicleId) {
       router.push(`/(tabs)/(profile)/vehicles/${data.vehicleId}`);
+    } else if (data.type === "MESSAGE" && data.conversationId) {
+      router.push(`/(tabs)/chat/${data.conversationId}`);
     }
   }, [lastResponse, loading, user]);
 

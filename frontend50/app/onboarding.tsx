@@ -3,9 +3,7 @@ import { track } from "@lib/track";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Dimensions, FlatList, Text, TouchableOpacity, View } from "react-native";
-
-const { width } = Dimensions.get("window");
+import { FlatList, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
 const SLIDES = [
   { id: "1", emoji: "🚗", title: "Welcome to AutoAI™", subtitle: "Your AI co-pilot for cars — plus a community of enthusiasts, DIYers, and pro mechanics, all in one place." },
@@ -20,6 +18,8 @@ export default function OnboardingScreen() {
   const { colors } = useTheme();
   const flatListRef = useRef<FlatList>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  // Live window size: iOS 27 apps are resizable, so a size read once at load goes stale.
+  const { width } = useWindowDimensions();
 
   const handleNext = () => {
     if (currentIndex < SLIDES.length - 1) {

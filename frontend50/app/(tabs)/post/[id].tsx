@@ -7,9 +7,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator, Alert,
-  Dimensions,
   FlatList, Image, KeyboardAvoidingView,
-  Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View
+  Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View
 } from "react-native";
 import CheckeredFlag from "../../../components/CheckeredFlag";
 import RichText from "../../../components/RichText";
@@ -30,7 +29,7 @@ export default function PostDetail() {
   const [replyText, setReplyText] = useState("");
   const [submittingReply, setSubmittingReply] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const screenWidth = Dimensions.get("window").width;
+  const { width: screenWidth } = useWindowDimensions(); // live: iOS 27 apps are resizable
   const carouselWidth = screenWidth - 32 - 32; // matches the card's outer margin(16) + padding(16) on each side
   const replyInputRef = useRef<TextInput>(null);
   const [lightboxVisible, setLightboxVisible] = useState(false);

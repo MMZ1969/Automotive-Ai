@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { Dimensions, FlatList, Image, Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
-
-const { width, height } = Dimensions.get("window");
+import { FlatList, Image, Modal, ScrollView, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
 type ImageLightboxProps = {
   visible: boolean;
@@ -18,6 +16,8 @@ type ImageLightboxProps = {
  */
 export default function ImageLightbox({ visible, images, initialIndex = 0, onClose }: ImageLightboxProps) {
   const [activeIndex, setActiveIndex] = useState(initialIndex);
+  // Live window size: iOS 27 apps are resizable, so a size read once at load goes stale.
+  const { width, height } = useWindowDimensions();
 
   if (!images || images.length === 0) return null;
 
