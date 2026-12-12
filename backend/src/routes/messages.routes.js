@@ -203,7 +203,9 @@ router.post("/conversations/:id/messages", authMiddleware, async (req, res) => {
           recipient.pushToken,
           `${message.sender.name} 💬`,
           pushBody,
-          unreadCount
+          unreadCount,
+          // App uses this to skip the banner for the open chat and to open the chat on tap.
+          { type: "MESSAGE", conversationId }
         );
       }
     } catch (pushErr) {
