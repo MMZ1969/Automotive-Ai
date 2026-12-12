@@ -67,7 +67,8 @@ async function runOnce(model, c, verifiedSpecs = []) {
       model,
       max_tokens: DIAGNOSIS_MAX_TOKENS,
       // 5.x models: same settings as production (server.js /api/diagnose)
-      ...(/-5-\d+$/.test(model) ? { thinking: { type: "between_tools" }, output_config: { effort: DIAGNOSIS_EFFORT } } : {}),
+      // (Opus 5.5 rejects between_tools: adaptive thinking only, so effort alone)
+      ...(/-5-\d+$/.test(model) ? { output_config: { effort: DIAGNOSIS_EFFORT }, ...(model.startsWith("claude-opus-5-5") ? {} : { thinking: { type: "between_tools" } }) } : {}),
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: DIAGNOSIS_MAX_SEARCHES }],
       messages: [{ role: "user", content: buildDiagnosisPrompt({ query: c.query, vehicle: c.vehicle, verifiedSpecs }) }],
     }),

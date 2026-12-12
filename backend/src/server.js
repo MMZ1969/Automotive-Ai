@@ -694,10 +694,10 @@ app.post("/api/analyze-part", async (req, res) => {
       },
       body: JSON.stringify({
         model: "claude-opus-5-5",
-        max_tokens: 1000,
-        // Opus 4.5 retires 2027-01-22. between_tools = no up-front thinking
-        // (thinking counts against max_tokens; "disabled" is a 400 on 5.5).
-        thinking: { type: "between_tools" },
+        // Opus 4.5 retires 2027-01-22. Opus 5.5 always runs adaptive thinking:
+        // no thinking field ("between_tools"/"disabled"/"enabled" are a 400).
+        // Thinking counts against max_tokens, so leave room; effort caps it.
+        max_tokens: 4000,
         output_config: { effort: "medium" },
         messages: [
           {
@@ -766,8 +766,7 @@ app.post("/api/analyze-image-diagnosis", authMiddleware, async (req, res) => {
       },
       body: JSON.stringify({
         model: "claude-opus-5-5",
-        max_tokens: 2000,
-        thinking: { type: "between_tools" },
+        max_tokens: 5000, // includes adaptive thinking (see analyze-part)
         output_config: { effort: "medium" },
         messages: [
           {
@@ -983,8 +982,7 @@ app.post("/api/scan-vin", async (req, res) => {
       },
       body: JSON.stringify({
         model: "claude-opus-5-5",
-        max_tokens: 200,
-        thinking: { type: "between_tools" },
+        max_tokens: 2000, // includes adaptive thinking (see analyze-part)
         output_config: { effort: "low" },
         messages: [
           {
