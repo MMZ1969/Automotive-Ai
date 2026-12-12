@@ -7,6 +7,16 @@ import { useEffect, useState } from "react";
 import { Alert, Linking, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+// Same rules as the server (validatePassword in backend auth.controller.js).
+// Shown live under the field so nobody finds a rule by failing Sign Up
+// (11/27 funnel: 2 of 5 unfinished installs quit on "needs a number").
+// key = the register_blocked reason logged if Sign Up is tapped anyway.
+const PASSWORD_RULES = [
+  { key: "password_length", label: "8+ characters", ok: (p: string) => p.length >= 8, message: "Password must be at least 8 characters." },
+  { key: "password_number", label: "a number", ok: (p: string) => /[0-9]/.test(p), message: "Password must contain at least one number." },
+  { key: "password_special", label: "a symbol (!@#$…)", ok: (p: string) => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p), message: "Password must contain at least one special character (!@#$%^&* etc)." },
+];
+
 export default function Register() {
   const { register } = useAuth();
   const { colors } = useTheme();
@@ -42,9 +52,8 @@ export default function Register() {
       return;
     }
     if (!agreedToTerms) { track("register_blocked", { reason: "terms" }); Alert.alert("Terms Required", "You must agree to the Terms of Service and Community Guidelines to create an account."); return; }
-    if (password.length < 8) { track("register_blocked", { reason: "password_length" }); Alert.alert("Weak Password", "Password must be at least 8 characters."); return; }
-    if (!/[0-9]/.test(password)) { track("register_blocked", { reason: "password_number" }); Alert.alert("Weak Password", "Password must contain at least one number."); return; }
-    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) { track("register_blocked", { reason: "password_special" }); Alert.alert("Weak Password", "Password must contain at least one special character (!@#$%^&* etc)."); return; }
+    const failed = PASSWORD_RULES.find((r) => !r.ok(password));
+    if (failed) { track("register_blocked", { reason: failed.key }); Alert.alert("Weak Password", failed.message); return; }
     try {
       setLoading(true);
       track("register_submit", { role });
@@ -97,6 +106,18 @@ export default function Register() {
         <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ paddingHorizontal: 14 }}>
           <Text style={{ fontSize: 18 }}>{showPassword ? "🙈" : "👁️"}</Text>
         </TouchableOpacity>
+      </View>
+
+      {/* PASSWORD RULES — live checklist, visible before typing */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4, marginTop: -4, marginBottom: 14, paddingHorizontal: 2 }}>
+        {PASSWORD_RULES.map((r) => {
+          const met = r.ok(password);
+          return (
+            <Text key={r.key} style={{ fontSize: 13, color: met ? colors.green : colors.textMuted, fontWeight: met ? "600" : "400" }}>
+              {met ? "✓" : "○"} {r.label}
+            </Text>
+          );
+        })}
       </View>
 
       {/* ROLE PICKER */}
