@@ -3,15 +3,15 @@
 // Question it answers: "does the same car get the same torque/size every time?"
 // Writes nothing to the DB. Costs real API money (estimate printed first).
 //
-// Usage:  node diagnosis-eval.js                         (all cases, 3 runs, both models)
+// Usage:  node diagnosis-eval.js                         (all cases, 3 runs, production model + Opus 5.5)
 //         node diagnosis-eval.js --runs 2
-//         node diagnosis-eval.js --models claude-sonnet-4-5,claude-sonnet-5-5
+//         node diagnosis-eval.js --models claude-sonnet-5-5,claude-opus-5-5
 //         node diagnosis-eval.js --case lug               (only cases whose id contains "lug")
 //         node diagnosis-eval.js --with-specs             (inject verified specs from the DB, like production)
 // Output: console + reports/diagnosis-eval.txt (+ reports/diagnosis-eval-raw.json)
 import "dotenv/config";
 import { mkdirSync, writeFileSync } from "fs";
-import { buildDiagnosisPrompt, DIAGNOSIS_MAX_TOKENS, DIAGNOSIS_MAX_SEARCHES } from "./src/lib/diagnosisPrompt.js";
+import { buildDiagnosisPrompt, DIAGNOSIS_MODEL, DIAGNOSIS_MAX_TOKENS, DIAGNOSIS_MAX_SEARCHES, DIAGNOSIS_EFFORT } from "./src/lib/diagnosisPrompt.js";
 
 const RENEGADE = { year: 2017, make: "Jeep", model: "Renegade", trim: "Sport", engine: "2.4L", engineCylinders: 4, driveType: "AWD" };
 const CASES = [
@@ -23,11 +23,11 @@ const CASES = [
 ];
 
 // $ per million tokens [input, output]; web search is $10 per 1,000 searches.
-const PRICES = { "claude-sonnet-4-5": [3, 15], "claude-sonnet-5-5": [3, 15], "claude-opus-4-5": [5, 25], "claude-opus-5-5": [5, 25], "claude-haiku-4-5": [1, 5] };
+const PRICES = { "claude-sonnet-5-5": [3, 15], "claude-opus-4-5": [5, 25], "claude-opus-5-5": [5, 25], "claude-haiku-4-5": [1, 5] };
 
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > -1 ? process.argv[i + 1] : def; };
 const RUNS = Math.max(1, Number(arg("runs", 3)));
-const MODELS = arg("models", "claude-sonnet-4-5,claude-sonnet-5-5").split(",").map((s) => s.trim()).filter(Boolean);
+const MODELS = arg("models", `${DIAGNOSIS_MODEL},claude-opus-5-5`).split(",").map((s) => s.trim()).filter(Boolean);
 const only = arg("case", "");
 const WITH_SPECS = process.argv.includes("--with-specs");
 const cases = CASES.filter((c) => !only || c.id.includes(only));
@@ -66,6 +66,8 @@ async function runOnce(model, c, verifiedSpecs = []) {
     body: JSON.stringify({
       model,
       max_tokens: DIAGNOSIS_MAX_TOKENS,
+      // 5.x models: same settings as production (server.js /api/diagnose)
+      ...(/-5-\d+$/.test(model) ? { thinking: { type: "between_tools" }, output_config: { effort: DIAGNOSIS_EFFORT } } : {}),
       tools: [{ type: "web_search_20250305", name: "web_search", max_uses: DIAGNOSIS_MAX_SEARCHES }],
       messages: [{ role: "user", content: buildDiagnosisPrompt({ query: c.query, vehicle: c.vehicle, verifiedSpecs }) }],
     }),

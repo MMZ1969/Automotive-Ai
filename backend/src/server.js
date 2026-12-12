@@ -693,8 +693,12 @@ app.post("/api/analyze-part", async (req, res) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-opus-4-5",
+        model: "claude-opus-5-5",
         max_tokens: 1000,
+        // Opus 4.5 retires 2027-01-22. between_tools = no up-front thinking
+        // (thinking counts against max_tokens; "disabled" is a 400 on 5.5).
+        thinking: { type: "between_tools" },
+        output_config: { effort: "medium" },
         messages: [
           {
             role: "user",
@@ -727,9 +731,10 @@ Respond in JSON format only, no markdown, like this:
 
     const data = await response.json();
     if (!data.content || !data.content[0]) {
+      console.error(`AI API ERROR | ${req.path} | ${data.error?.type || response.status} | ${data.error?.message || "no content"}`);
       return res.status(500).json({ error: "AI service error" });
     }
-    const text = data.content[0].text;
+    const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
     const cleaned = text.replace(/```json|```/g, "").trim();
 const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -760,8 +765,10 @@ app.post("/api/analyze-image-diagnosis", authMiddleware, async (req, res) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-opus-4-5",
+        model: "claude-opus-5-5",
         max_tokens: 2000,
+        thinking: { type: "between_tools" },
+        output_config: { effort: "medium" },
         messages: [
           {
             role: "user",
@@ -803,9 +810,10 @@ If the image is not automotive related, return:
 
     const data = await response.json();
     if (!data.content || !data.content[0]) {
+      console.error(`AI API ERROR | ${req.path} | ${data.error?.type || response.status} | ${data.error?.message || "no content"}`);
       return res.status(500).json({ error: "AI service error" });
     }
-    const text = data.content[0].text;
+    const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
     const cleaned = text.replace(/```json|```/g, "").trim();
 const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -882,6 +890,7 @@ app.post("/api/scan-receipt", authMiddleware, async (req, res) => {
 
     const data = await response.json();
     if (!data.content || !data.content[0]) {
+      console.error(`AI API ERROR | ${req.path} | ${data.error?.type || response.status} | ${data.error?.message || "no content"}`);
       return res.status(500).json({ error: "AI service error" });
     }
     const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
@@ -940,6 +949,7 @@ Voice transcript: "${transcript}"`,
 
     const data = await response.json();
     if (!data.content || !data.content[0]) {
+      console.error(`AI API ERROR | ${req.path} | ${data.error?.type || response.status} | ${data.error?.message || "no content"}`);
       return res.status(500).json({ error: "AI service error" });
     }
     const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
@@ -972,8 +982,10 @@ app.post("/api/scan-vin", async (req, res) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-opus-4-5",
-        max_tokens: 100,
+        model: "claude-opus-5-5",
+        max_tokens: 200,
+        thinking: { type: "between_tools" },
+        output_config: { effort: "low" },
         messages: [
           {
             role: "user",
@@ -1004,9 +1016,10 @@ If no VIN is visible, respond with:
 
     const data = await response.json();
     if (!data.content || !data.content[0]) {
+      console.error(`AI API ERROR | ${req.path} | ${data.error?.type || response.status} | ${data.error?.message || "no content"}`);
       return res.status(500).json({ error: "AI service error" });
     }
-    const text = data.content[0].text;
+    const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       return res.status(500).json({ vin: null });
