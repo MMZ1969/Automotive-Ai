@@ -1,12 +1,21 @@
+import { useAuth } from "@context/AuthContext";
 import { useTheme } from "@context/ThemeContext";
 import { track } from "@lib/track";
 import { router } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 
 export default function Welcome() {
   const { colors } = useTheme();
-  useEffect(() => { track("welcome_view"); }, []);
+  const { user, loading } = useAuth();
+  const logged = useRef(false);
+  // The app passes through this screen for a moment on every cold launch while
+  // it checks the login. Only log a real view: logged out, and still here 1 s later.
+  useEffect(() => {
+    if (loading || user || logged.current) return;
+    const t = setTimeout(() => { logged.current = true; track("welcome_view"); }, 1000);
+    return () => clearTimeout(t);
+  }, [loading, user]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: "center", alignItems: "center", paddingHorizontal: 30 }}>

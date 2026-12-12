@@ -10,8 +10,11 @@
 // "Finished" is the DB truth: the linked user has hasCompletedOnboarding (DIYer
 // saved a vehicle, mechanic submitted verification).
 //
-// Only NEW installs are counted: ones that logged first_open or register_view,
-// or whose account was created inside the window. Existing users who reinstall
+// Only NEW installs are counted: ones that opened Create Account, whose account
+// was created inside the window, or that logged first_open with no account.
+// 1.0.31 quirks handled here (fixed in the app in 1.0.32): first_open and
+// welcome_view repeat on every launch for logged-in users, and a fresh install
+// could split into two ids (one holding only welcome_view) — those are dropped. Existing users who reinstall
 // and just log in are listed separately. Installs linked to admin, test, banned
 // or Michael's own accounts are dropped.
 //
@@ -39,7 +42,7 @@ const log = (s = "") => { console.log(s); out.push(s); };
 
 // Shared steps, then the role-specific finish.
 const COMMON = [
-  ["first_open", "Opened the app (first launch)"],
+  ["first_open", "New install (opened the app)"],
   ["slides_done", "Got through the intro slides"],
   ["register_view", "Opened Create Account"],
   ["register_submit", "Tapped Sign Up (passed the form checks)"],
@@ -88,34 +91,35 @@ async function main() {
   );
 
   const fresh = [], returning = [];
-  let dropped = 0;
+  let dropped = 0, noise = 0;
   for (const i of installs.values()) {
+    if (!i.userId && [...i.steps.keys()].every((s) => s === "welcome_view")) { noise++; continue; }
     const u = i.userId ? users.get(i.userId) : null;
     if (u && (u.isAdmin || u.isBanned || TEST_EMAILS.includes(u.email) || OWN_PEOPLE.includes(u.id))) { dropped++; continue; }
     i.user = u;
     if (u?.role) i.role = u.role;
     i.done = !!u?.hasCompletedOnboarding;
-    const isNew = i.steps.has("first_open") || i.steps.has("register_view") || (u && u.createdAt >= since);
+    const isNew = i.steps.has("register_view") || (u && u.createdAt >= since) || (!u && i.steps.has("first_open"));
     (isNew ? fresh : returning).push(i);
   }
 
-  log(`\n${fresh.length} new installs · ${returning.length} existing users who opened a logged-out screen · ${dropped} dropped (admin/test/own/banned)`);
+  log(`\n${fresh.length} new installs · ${returning.length} existing users who opened a logged-out screen · ${dropped} dropped (admin/test/own/banned) · ${noise} launch-only ids ignored`);
   const byPlat = {};
   for (const i of fresh) byPlat[i.platform || "?"] = (byPlat[i.platform || "?"] || 0) + 1;
   log(`Platforms: ${Object.entries(byPlat).map(([k, v]) => `${k} ${v}`).join(" · ")}`);
 
   // ── Funnel ────────────────────────────────────────────────────────────────
-  const reached = (list, step) => list.filter((i) => i.steps.has(step)).length;
+  // Every counted install opened the app (first_open is unreliable in 1.0.31).
+  const reached = (list, step) => (step === "first_open" ? list.length : list.filter((i) => i.steps.has(step)).length);
   const funnel = (title, list, steps) => {
     log(`\n── ${title} (${list.length} installs) ──`);
-    let prev = null;
+    // % of all installs in this group (slides are optional, so "of previous" can pass 100%).
     for (const [step, label] of steps) {
       const n = reached(list, step);
-      const drop = prev != null && prev > 0 ? `  (${pct(n, prev)} of previous)` : "";
-      log(`  ${lpad(n, 4)}  ${pad(label, 42)}${drop}`);
-      prev = n;
+      log(`  ${lpad(n, 4)}  ${pad(label, 42)} ${lpad(pct(n, list.length), 4)}`);
     }
-    log(`  ${lpad(list.filter((i) => i.done).length, 4)}  ${pad("Finished onboarding (DB)", 42)}`);
+    const done = list.filter((i) => i.done).length;
+    log(`  ${lpad(done, 4)}  ${pad("Finished onboarding (DB)", 42)} ${lpad(pct(done, list.length), 4)}`);
   };
   funnel("Everyone, up to the welcome screen", fresh, COMMON);
   const diy = fresh.filter((i) => i.role !== "MECHANIC");

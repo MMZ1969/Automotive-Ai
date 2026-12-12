@@ -87,8 +87,15 @@ async function sendAll() {
   const sender = await prisma.user.findUnique({ where: { id: SENDER_ID }, select: { name: true } });
   log(`${mode === "send" ? "SENDING" : "DRY RUN (add --send to send)"} — ${list.length} message(s) from "${sender?.name}"`);
   const results = [];
+  // A welcome is one-time: never send to anyone already in the sent log,
+  // however long ago (the 7-day check below only catches recent DMs).
+  const sentLog = existsSync("reports/welcome-dms-sent.json")
+    ? JSON.parse(readFileSync("reports/welcome-dms-sent.json", "utf8"))
+    : [];
+  const alreadyWelcomed = new Set(sentLog.map((r) => r.userId));
 
   for (const { userId, text } of list) {
+    if (alreadyWelcomed.has(userId)) { log(`\n✗ #${userId}: already welcomed (in welcome-dms-sent.json) — skipped`); continue; }
     const u = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, isBanned: true, pushToken: true } });
     const tag = `#${userId} ${u?.name ?? "?"}`;
     if (!u) { log(`\n✗ ${tag}: user not found — skipped`); continue; }
