@@ -32,6 +32,11 @@ import { normalizeEmail } from "../lib/emailNormalize.js";
 import prisma from "../lib/prisma.js";
 import { signToken } from "../lib/authToken.js";
 
+// jose 6 uses the Web Crypto global (globalThis.crypto). Older Node versions
+// (Railway's runtime) don't expose it by default — every token check failed
+// with "crypto is not defined" on 12/13. Node's own implementation fills it in.
+if (!globalThis.crypto) globalThis.crypto = crypto.webcrypto;
+
 const GOOGLE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 const APPLE_JWKS = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
 
