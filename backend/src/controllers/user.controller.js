@@ -45,7 +45,9 @@ export async function getMe(req, res) {
 // in the wrong state ("Bridgeton" → Bridgeton, MO). Require a region: anything
 // after a comma ("Bridgeton, NJ", "Durban, South Africa") or a 5-digit ZIP.
 const US_STATES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|PR";
-const LOCATION_HINT = "Add your state or ZIP so people nearby can find you, e.g. Bridgeton, NJ or 08302.";
+// Non-US mechanics hit this (12/13 funnel: 8 errors, 0 verifications) — the old
+// text only offered state/ZIP, though "City, Country" has always passed.
+const LOCATION_HINT = "Add your state, ZIP or country after your town so people nearby can find you, e.g. Bridgeton, NJ · 08302 · Durban, South Africa.";
 function locationNeedsRegion(loc) {
   const t = String(loc || "").trim();
   if (!t) return false; // clearing is fine
