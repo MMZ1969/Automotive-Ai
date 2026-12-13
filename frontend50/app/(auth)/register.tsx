@@ -1,3 +1,4 @@
+import SocialSignIn from "@components/SocialSignIn";
 import { useAuth } from "@context/AuthContext";
 import { useTheme } from "@context/ThemeContext";
 import { suggestEmailFix } from "@lib/emailTypo";
@@ -183,6 +184,9 @@ export default function Register() {
       >
         <Text style={{ color: "white", textAlign: "center", fontWeight: "bold", fontSize: 16 }}>{loading ? "Creating account..." : "Sign Up"}</Text>
       </TouchableOpacity>
+
+      {/* CONTINUE WITH APPLE / GOOGLE (1.0.33) — uses the role, referral code and terms above */}
+      <SocialSignIn screen="register" role={role} referralCode={referralCode} agreedToTerms={agreedToTerms} />
 
       <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
         <Text style={{ color: colors.blue, textAlign: "center", marginTop: 16, fontSize: 16 }}>Already have an account? Login</Text>

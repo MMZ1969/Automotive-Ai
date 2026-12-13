@@ -1,3 +1,4 @@
+import SocialSignIn from "@components/SocialSignIn";
 import { useAuth } from "@context/AuthContext";
 import { useTheme } from "@context/ThemeContext";
 import { track } from "@lib/track";
@@ -123,7 +124,10 @@ export default function LoginScreen() {
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.push("/(auth)/register")}>
+      {/* CONTINUE WITH APPLE / GOOGLE (1.0.33) */}
+      <SocialSignIn screen="login" />
+
+      <TouchableOpacity onPress={() => router.push("/(auth)/register")} style={{ marginTop: 8 }}>
         <Text style={{ color: colors.blue, fontSize: 15 }}>Don't have an account? Sign Up</Text>
       </TouchableOpacity>
     </KeyboardAwareScrollView>

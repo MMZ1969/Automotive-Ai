@@ -11,6 +11,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: any) => Promise<void>;
+  socialLogin: (data: { provider: "apple" | "google"; idToken: string; name?: string; role?: string; referralCode?: string; agreedToTerms?: boolean }) => Promise<{ created: boolean; user: any }>;
   completeVerification: (token: string, userObj: any) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -148,6 +149,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  // Sign in with Apple / Google (1.0.33). Same token + user shape as /login.
+  // A 409 { needsRole } (brand-new person, no role yet) is thrown to the
+  // caller — components/SocialSignIn.tsx asks DIYer/Mechanic and calls again.
+  const socialLogin = async (data: { provider: "apple" | "google"; idToken: string; name?: string; role?: string; referralCode?: string; agreedToTerms?: boolean }) => {
+    delete api.defaults.headers.common["Authorization"];
+    const res = await api.post("/api/auth/social", data);
+    const token = res.data.token;
+    const userObj = res.data.user;
+    await AsyncStorage.setItem("token", token);
+    await AsyncStorage.setItem("user", JSON.stringify(userObj));
+    api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    setUser(userObj);
+    syncPushToken(true);
+    return { created: !!res.data.created, user: userObj };
+  };
+
   // Called after a successful verify-email code check. That endpoint
   // already returns a fresh token + user (same shape as /login) — this
   // just applies it the same way login() does, so a user who just fought
@@ -219,6 +236,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         loading,
         login,
         register,
+        socialLogin,
         completeVerification,
         logout,
         refreshUser,

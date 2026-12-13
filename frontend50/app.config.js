@@ -1,6 +1,15 @@
 import withFixGoogleMapsPod from "./plugins/withFixGoogleMapsPod.js";
 import withOptionalPortrait from "./plugins/withOptionalPortrait.js";
 
+// Sign in with Google (1.0.33). OAuth client IDs are public (they ship inside
+// every app), so they live here, not in .env. Leave "" to hide the Google
+// button. The iOS URL scheme is the iOS client ID reversed.
+const GOOGLE_WEB_CLIENT_ID = "511012609862-mqcago0bj85g7tejpbeom00b6fldhl4c.apps.googleusercontent.com";  // Google Cloud → Credentials → OAuth client "Web application"
+const GOOGLE_IOS_CLIENT_ID = "511012609862-rvd92me6kb30cu7dojvmo68r508og431.apps.googleusercontent.com";  // Google Cloud → Credentials → OAuth client "iOS" (bundle app.automotiveai)
+const googleIosUrlScheme = GOOGLE_IOS_CLIENT_ID
+  ? "com.googleusercontent.apps." + GOOGLE_IOS_CLIENT_ID.replace(".apps.googleusercontent.com", "")
+  : null;
+
 export default {
   expo: {
     name: "AutoAI",
@@ -13,6 +22,8 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "app.automotiveai",
+      // Sign in with Apple capability (EAS syncs it to the App ID on build).
+      usesAppleSignIn: true,
       buildNumber: "43",
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
@@ -72,6 +83,8 @@ export default {
         },
       ],
       withFixGoogleMapsPod,
+      "expo-apple-authentication",
+      ...(googleIosUrlScheme ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleIosUrlScheme }]] : []),
       // Play: portrait lock made android.hardware.screen.portrait required (1.0.30 warning).
       withOptionalPortrait,
       // Play Console: "DEX code optimization below threshold" (fix by Feb 2027).
@@ -89,6 +102,8 @@ export default {
     scheme: "automotiveai",
     extra: {
       router: {},
+      googleWebClientId: GOOGLE_WEB_CLIENT_ID || undefined,
+      googleIosClientId: GOOGLE_IOS_CLIENT_ID || undefined,
       eas: {
         projectId: "6f942beb-c59e-4d1a-b4b0-8317a2566f21",
       },
