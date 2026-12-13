@@ -14,6 +14,7 @@ import {
   resetPasswordRedirect,
   verifyEmailCode,
 } from "./auth.controller.js";
+import { socialAuth } from "./social.controller.js";
 
 const router = express.Router();
 
@@ -40,6 +41,16 @@ router.post("/register", registerLimiter, register);
 
 // LOGIN
 router.post("/login", login);
+
+// SIGN IN WITH APPLE / GOOGLE (log in, link by email, or create) — see social.controller.js
+const socialLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: { message: "Too many sign-in attempts. Please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+router.post("/social", socialLimiter, socialAuth);
 
 // RESTORE SESSION
 router.get("/me", authMiddleware, me);

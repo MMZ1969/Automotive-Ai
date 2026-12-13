@@ -39,6 +39,11 @@ export const ONBOARDING_STEPS = new Set([
   "verify_form_blocked", // meta { reason }
   "verify_form_submit",
   "verify_form_error",
+  "social_tap",          // Apple/Google button; meta { provider, screen }
+  "social_cancel",       // closed the Apple/Google sheet; meta { provider }
+  "social_role_prompt",  // new account from Login: asked DIYer/Mechanic; meta { provider }
+  "social_ok",           // signed in; meta { provider, created, role? }
+  "social_error",        // meta { provider, reason }
 ]);
 
 const limiter = rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: "slow down" } });

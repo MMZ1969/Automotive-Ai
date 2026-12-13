@@ -13,7 +13,9 @@ model User {
   // Canonical form of email with aliases collapsed (see src/lib/emailNormalize.js).
   // Not unique on purpose: existing accounts may already collide; checked in code.
   emailNormalized       String?
-  password              String
+  password              String         // random hash for Apple/Google-created accounts (Forgot Password sets a real one)
+  googleId              String?        @unique // Google `sub` (Sign in with Google, 1.0.33)
+  appleId               String?        @unique // Apple `sub` (Sign in with Apple, 1.0.33)
   name                  String?
   profilePhoto          String?
   role                  String         @default("DIYER")
