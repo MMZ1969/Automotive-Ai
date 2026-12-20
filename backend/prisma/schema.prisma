@@ -36,6 +36,7 @@ model User {
   isBanned              Boolean        @default(false)
   isAvailable           Boolean        @default(true)
   verificationRequest   String?
+  verificationHistory   String?        // JSON array of reviewed requests (12/20): approval/denial no longer loses the proof
   resetToken            String?
   resetTokenExpiry      DateTime?
   createdAt             DateTime       @default(now())

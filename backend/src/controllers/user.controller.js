@@ -555,7 +555,7 @@ export async function verifyMechanic(req, res) {
     // one, so "you now appear on the Near Me map" is actually true.
     const target = await prisma.user.findUnique({
       where: { id: targetId },
-      select: { location: true, verificationRequest: true },
+      select: { location: true, verificationRequest: true, verificationHistory: true },
     });
     let shopLocation = null;
     let hasLicense = false;
@@ -570,6 +570,27 @@ export async function verifyMechanic(req, res) {
     // number was given.
     const certified = !!approved && (level ? level === "certified" : hasLicense);
 
+    // Keep a record of what was reviewed (shop, cert number, proof photo link)
+    // before the pending request is cleared, so it can be looked up later
+    // (review-verification.js). Added 12/20 after an approval wiped #352's proof link.
+    let verificationHistory = target?.verificationHistory;
+    try {
+      const history = JSON.parse(target?.verificationHistory || "[]");
+      const request = JSON.parse(target?.verificationRequest || "null");
+      if (request) {
+        history.push({
+          ...request,
+          decision: approved ? "approved" : "denied",
+          level: approved ? (certified ? "certified" : "verified") : null,
+          reviewedAt: new Date().toISOString(),
+          reviewedBy: adminId,
+        });
+        verificationHistory = JSON.stringify(history.slice(-10));
+      }
+    } catch (histErr) {
+      console.error("VERIFICATION HISTORY ERROR:", histErr);
+    }
+
     // Clear the request either way. Before, a denied request stayed in the
     // admin Verify list forever and the mechanic never heard back.
     await prisma.user.update({
@@ -579,6 +600,7 @@ export async function verifyMechanic(req, res) {
         // existing Verified status; it only declines the upgrade.
         ...(approved ? { isVerified: true, isCertified: certified } : {}),
         verificationRequest: null,
+        verificationHistory,
         ...(approved && !target?.location && shopLocation ? { location: shopLocation } : {}),
       },
     });
