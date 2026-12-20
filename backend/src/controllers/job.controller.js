@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma.js";
+import { logPoints } from "../lib/points.js";
 import { hideTestAccountsExceptViewer } from "../lib/testAccounts.js";
 import { createAndSendNotification } from "./notification.controller.js";
 
@@ -260,11 +261,13 @@ export const completeJob = async (req, res) => {
             where: { id: job.mechanicId },
             data: { repPoints: { increment: 8 } },
           });
+          logPoints(job.mechanicId, 8, "job_completed", { actorId: job.userId, refId: job.id });
         }
         await prisma.user.update({
           where: { id: job.userId },
           data: { repPoints: { increment: 3 } },
         });
+        logPoints(job.userId, 3, "job_confirmed", { refId: job.id });
       } catch (repErr) {
         console.error("JOB COMPLETE REP AWARD ERROR:", repErr);
       }

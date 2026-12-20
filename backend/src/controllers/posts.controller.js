@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma.js";
+import { logPoints } from "../lib/points.js";
 import { TEST_ACCOUNT_EMAILS, hideTestAccountsExceptViewer } from "../lib/testAccounts.js";
 import { createAndSendNotification } from "./notification.controller.js";
 
@@ -127,6 +128,7 @@ export const createPost = async (req, res) => {
       where: { id: userId },
       data: { repPoints: { increment: repToAward } },
     });
+    logPoints(userId, repToAward, type === "QUESTION" ? "question" : "post", { refId: post.id });
 
     res.json(post);
 
@@ -251,6 +253,7 @@ export const toggleLike = async (req, res) => {
           where: { id: post.userId },
           data: { repPoints: { decrement: 2 } },
         });
+        logPoints(post.userId, -2, "post_like", { actorId: userId, refId: postId });
       }
       return res.json({ liked: false });
     } else {
@@ -261,6 +264,7 @@ export const toggleLike = async (req, res) => {
           where: { id: post.userId },
           data: { repPoints: { increment: 2 } },
         });
+        logPoints(post.userId, 2, "post_like", { actorId: userId, refId: postId });
       }
 
       res.json({ liked: true });
@@ -315,6 +319,7 @@ export const addComment = async (req, res) => {
             where: { id: post.userId },
             data: { repPoints: { increment: 1 } },
           });
+          logPoints(post.userId, 1, "comment_received", { actorId: userId, refId: comment.id });
 
           const actor = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
           await createAndSendNotification({
@@ -411,6 +416,7 @@ export const toggleCommentLike = async (req, res) => {
           where: { id: comment.userId },
           data: { repPoints: { decrement: 2 } },
         });
+        logPoints(comment.userId, -2, "comment_like", { actorId: userId, refId: commentId });
       }
       return res.json({ liked: false });
     } else {
@@ -422,6 +428,7 @@ export const toggleCommentLike = async (req, res) => {
           where: { id: comment.userId },
           data: { repPoints: { increment: 2 } },
         });
+        logPoints(comment.userId, 2, "comment_like", { actorId: userId, refId: commentId });
       }
 
       res.json({ liked: true });

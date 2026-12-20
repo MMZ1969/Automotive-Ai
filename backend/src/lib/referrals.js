@@ -2,6 +2,7 @@
 // One place for the referral reward so the DIYer (first vehicle) and mechanic
 // (verification request) triggers can't drift apart.
 import prisma from "./prisma.js";
+import { logPoints } from "./points.js";
 
 // A referrer stops earning rep once this many of their referrals have been
 // processed. The referred person still gets their own welcome bonus.
@@ -17,6 +18,7 @@ export async function grantReferralReward(userId, referredById) {
     data: { referralRewardGiven: true, repPoints: { increment: REFERRED_REWARD_POINTS } },
   });
   if (claimed.count === 0) return { granted: false };
+  logPoints(userId, REFERRED_REWARD_POINTS, "referral_welcome", { actorId: referredById });
 
   const referrer = await prisma.user.findUnique({
     where: { id: referredById },
@@ -34,6 +36,7 @@ export async function grantReferralReward(userId, referredById) {
       where: { id: referredById },
       data: { repPoints: { increment: REFERRER_REWARD_POINTS } },
     });
+    logPoints(referredById, REFERRER_REWARD_POINTS, "referral", { actorId: userId });
   }
 
   return { granted: true, referrerPaid: referrerEligible };

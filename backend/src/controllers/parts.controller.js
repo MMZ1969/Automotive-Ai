@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma.js";
+import { logPoints } from "../lib/points.js";
 import { hideTestAccountsExceptViewer } from "../lib/testAccounts.js";
 
 const STATUSES = ["AVAILABLE", "SOLD"];
@@ -136,6 +137,7 @@ export async function createPart(req, res) {
         where: { id: userId },
         data: { repPoints: { increment: 1 } },
       });
+      logPoints(userId, 1, "part_listed");
     } catch (repErr) {
       console.error("PART LISTING REP AWARD ERROR:", repErr);
     }
@@ -184,6 +186,7 @@ export async function updatePart(req, res) {
           where: { id: userId },
           data: { repPoints: { increment: 5 } },
         });
+        logPoints(userId, 5, "part_sold", { refId: id });
       } catch (repErr) {
         console.error("PART SOLD REP AWARD ERROR:", repErr);
       }

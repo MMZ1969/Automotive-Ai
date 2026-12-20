@@ -9,6 +9,7 @@ import xss from "xss";
 dotenv.config();
 
 import prisma from "./lib/prisma.js";
+import { logPoints } from "./lib/points.js";
 import { buildDiagnosisPrompt, DIAGNOSIS_MODEL, DIAGNOSIS_MAX_TOKENS, DIAGNOSIS_MAX_SEARCHES, DIAGNOSIS_EFFORT } from "./lib/diagnosisPrompt.js";
 import { getVerifiedSpecs } from "./lib/vehicleSpecs.js";
 import authMiddleware from "./middleware/authMiddleware.js";
@@ -350,6 +351,7 @@ async function recordDiagnosis({ userId, cacheKey, query, vehicle, result, cache
         },
       }),
     ]);
+    if (repAwarded) logPoints(userId, DIAGNOSIS_REP, "diagnosis");
     console.log(`DIAGNOSIS RUN | userId=${userId} | cached=${cached} | rep=${repAwarded ? DIAGNOSIS_REP : 0} | at=${new Date().toISOString()}`);
   } catch (err) {
     console.error("DIAGNOSIS RECORD ERROR:", err);
@@ -826,6 +828,7 @@ const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
         where: { id: req.user.id },
         data: { repPoints: { increment: 5 } },
       });
+      logPoints(req.user.id, 5, "photo_diagnosis");
     } catch (repErr) {
       console.error("REP AWARD ERROR:", repErr);
     }

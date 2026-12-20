@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
+import { logPoints } from "../lib/points.js";
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -28,6 +29,7 @@ router.post("/", authMiddleware, async (req, res) => {
         where: { id: mechanicId },
         data: { repPoints: { increment: rating * 2 } },
       });
+      logPoints(mechanicId, rating * 2, "review_received", { actorId: reviewerId, refId: jobId });
     } catch (repErr) {
       console.error("REVIEW REP AWARD ERROR:", repErr);
     }
@@ -68,6 +70,7 @@ router.post("/mechanic", authMiddleware, async (req, res) => {
         where: { id: diyerId },
         data: { repPoints: { increment: rating * 2 } },
       });
+      logPoints(diyerId, rating * 2, "review_received", { actorId: reviewerId, refId: jobId });
     } catch (repErr) {
       console.error("REVIEW REP AWARD ERROR:", repErr);
     }

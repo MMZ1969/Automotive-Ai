@@ -1,5 +1,6 @@
 import express from "express";
 import prisma from "../lib/prisma.js";
+import { logPoints } from "../lib/points.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import { hideTestAccountsExceptViewer } from "../lib/testAccounts.js";
 
@@ -121,6 +122,7 @@ router.post("/", authMiddleware, async (req, res) => {
       where: { id: req.user.id },
       data: { repPoints: { increment: 10 } },
     });
+    logPoints(req.user.id, 10, "car_show", { refId: show.id });
 
     res.status(201).json(show);
   } catch (err) {

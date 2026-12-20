@@ -16,6 +16,7 @@ model User {
   password              String         // random hash for Apple/Google-created accounts (Forgot Password sets a real one)
   googleId              String?        @unique // Google `sub` (Sign in with Google, 1.0.33)
   appleId               String?        @unique // Apple `sub` (Sign in with Apple, 1.0.33)
+  appleRefreshToken     String?        // revoked at Apple on account deletion (src/lib/appleTokens.js)
   name                  String?
   profilePhoto          String?
   role                  String         @default("DIYER")
@@ -79,6 +80,22 @@ conversations2   Conversation[]   @relation("ConversationUser2")
   onboardingEvents OnboardingEvent[]
 
   @@index([emailNormalized])
+}
+
+// Points log (12/20): one row per change to a user's repPoints, so a contest
+// can count only points earned in its date range. No relations on purpose
+// (plain ids), so it never blocks deleting users or content.
+model PointEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int      // who got (or lost) the points
+  points    Int      // negative when a like is taken back
+  reason    String   // see src/lib/points.js
+  actorId   Int?     // who caused it (liker, commenter, reviewer), if someone else
+  refId     Int?     // post / comment / job / part / show id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model Post {

@@ -1,7 +1,7 @@
 // src/auth/social.controller.js
 // POST /api/auth/social — Sign in with Apple / Google (added 12/13 for 1.0.33).
 //
-// Body: { provider: "google" | "apple", idToken, role?, name?, referralCode?, agreedToTerms? }
+// Body: { provider: "google" | "apple", idToken, authorizationCode? (Apple), role?, name?, referralCode?, agreedToTerms? }
 //
 // 1. Verify the provider's ID token (signature via the provider's public keys,
 //    issuer, audience, expiry) with `jose`. Nothing from the client is trusted
@@ -31,6 +31,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { normalizeEmail } from "../lib/emailNormalize.js";
 import prisma from "../lib/prisma.js";
 import { signToken } from "../lib/authToken.js";
+import { exchangeAppleCode } from "../lib/appleTokens.js";
 
 // jose 6 uses the Web Crypto global (globalThis.crypto). Older Node versions
 // (Railway's runtime) don't expose it by default — every token check failed
@@ -45,6 +46,17 @@ const GOOGLE_AUDIENCES = list(process.env.GOOGLE_CLIENT_IDS);
 const APPLE_AUDIENCES = list(process.env.APPLE_AUDIENCES || "app.automotiveai");
 
 const PROVIDER_FIELD = { google: "googleId", apple: "appleId" };
+
+// Apple: trade the one-time authorizationCode for a refresh token and keep it,
+// so account deletion can revoke it (Apple requirement). Runs after the
+// response so sign-in isn't slowed down; failures are only logged.
+function saveAppleRefreshToken(provider, code, userId) {
+  if (provider !== "apple" || typeof code !== "string" || !code) return;
+  exchangeAppleCode(code)
+    .then((token) => token && prisma.user.update({ where: { id: userId }, data: { appleRefreshToken: token } }))
+    .then((r) => r && console.log(`APPLE TOKEN SAVED | user=${userId}`))
+    .catch((e) => console.error(`APPLE TOKEN SAVE FAILED | user=${userId} | ${e.message}`));
+}
 const ROLES = ["DIYER", "MECHANIC"];
 
 // Same filter as register() — keeps Google display names off the leaderboard
@@ -160,7 +172,9 @@ export const socialAuth = async (req, res) => {
 
     if (user) {
       if (user.isBanned) return res.status(403).json({ message: "This account has been banned." });
-      return res.json({ token: signToken(user), user: publicUser(user), created: false });
+      res.json({ token: signToken(user), user: publicUser(user), created: false });
+      saveAppleRefreshToken(provider, req.body.authorizationCode, user.id);
+      return;
     }
 
     // 4. New account.
@@ -201,7 +215,9 @@ export const socialAuth = async (req, res) => {
       },
     });
     console.log(`SOCIAL SIGNUP | ${provider} | user=${created.id} | ${role}`);
-    return res.json({ token: signToken(created), user: publicUser(created), created: true });
+    res.json({ token: signToken(created), user: publicUser(created), created: true });
+    saveAppleRefreshToken(provider, req.body.authorizationCode, created.id);
+    return;
   } catch (err) {
     if (err instanceof AuthError) return res.status(err.status).json({ message: err.message, ...err.extra });
     console.error(`SOCIAL AUTH ERROR | ${provider} |`, err);

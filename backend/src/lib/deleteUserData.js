@@ -11,7 +11,14 @@
 //
 // Takes a Prisma client and runs everything in one transaction.
 
+import { revokeAppleToken } from "./appleTokens.js";
+
 export async function deleteUserData(prisma, userId) {
+  // Sign in with Apple users: revoke their Apple tokens first (Apple requires
+  // it on account deletion). Best-effort; never blocks the delete.
+  const apple = await prisma.user.findUnique({ where: { id: userId }, select: { appleRefreshToken: true } });
+  if (apple?.appleRefreshToken) await revokeAppleToken(apple.appleRefreshToken, userId);
+
   return prisma.$transaction(
     async (tx) => {
       const ids = async (model, where) =>
@@ -34,6 +41,9 @@ export async function deleteUserData(prisma, userId) {
         frontier.forEach((id) => commentIds.add(id));
       }
       const allCommentIds = [...commentIds];
+
+      // Points log rows for this user (no FK, so this is just tidiness)
+      await tx.pointEvent.deleteMany({ where: { userId } });
 
       // Social
       await tx.like.deleteMany({
