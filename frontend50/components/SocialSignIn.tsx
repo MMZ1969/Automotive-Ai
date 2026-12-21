@@ -40,6 +40,7 @@ export default function SocialSignIn({ screen, role, referralCode, agreedToTerms
     const res = await socialLogin({
       provider,
       idToken: tok.idToken,
+      authorizationCode: tok.authorizationCode,
       name: tok.name,
       role: chosenRole,
       referralCode: referralCode?.trim() || undefined,

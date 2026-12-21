@@ -16,7 +16,7 @@ export { AppleAuthentication };
 export const GoogleSigninButton = G?.GoogleSigninButton ?? null;
 
 export type SocialProvider = "apple" | "google";
-export type SocialToken = { idToken: string; name?: string };
+export type SocialToken = { idToken: string; name?: string; authorizationCode?: string };
 
 const extra: any = Constants.expoConfig?.extra || {};
 const GOOGLE_WEB_CLIENT_ID: string | undefined = extra.googleWebClientId;
@@ -50,7 +50,9 @@ export async function getAppleToken(): Promise<SocialToken | null> {
     if (!cred.identityToken) throw new Error("Apple returned no identity token");
     // Apple sends the name only the very first time someone signs in to the app.
     const name = [cred.fullName?.givenName, cred.fullName?.familyName].filter(Boolean).join(" ") || undefined;
-    return { idToken: cred.identityToken, name };
+    // authorizationCode: one-time, ~5 min; the server trades it for a refresh
+    // token so account deletion can revoke Sign in with Apple (Apple rule).
+    return { idToken: cred.identityToken, name, authorizationCode: cred.authorizationCode || undefined };
   } catch (e: any) {
     if (e?.code === "ERR_REQUEST_CANCELED") return null;
     throw e;

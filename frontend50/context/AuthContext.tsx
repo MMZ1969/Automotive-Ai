@@ -11,7 +11,7 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (data: any) => Promise<void>;
-  socialLogin: (data: { provider: "apple" | "google"; idToken: string; name?: string; role?: string; referralCode?: string; agreedToTerms?: boolean }) => Promise<{ created: boolean; user: any }>;
+  socialLogin: (data: { provider: "apple" | "google"; idToken: string; authorizationCode?: string; name?: string; role?: string; referralCode?: string; agreedToTerms?: boolean }) => Promise<{ created: boolean; user: any }>;
   completeVerification: (token: string, userObj: any) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -152,7 +152,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Sign in with Apple / Google (1.0.33). Same token + user shape as /login.
   // A 409 { needsRole } (brand-new person, no role yet) is thrown to the
   // caller — components/SocialSignIn.tsx asks DIYer/Mechanic and calls again.
-  const socialLogin = async (data: { provider: "apple" | "google"; idToken: string; name?: string; role?: string; referralCode?: string; agreedToTerms?: boolean }) => {
+  const socialLogin = async (data: { provider: "apple" | "google"; idToken: string; authorizationCode?: string; name?: string; role?: string; referralCode?: string; agreedToTerms?: boolean }) => {
     delete api.defaults.headers.common["Authorization"];
     const res = await api.post("/api/auth/social", data);
     const token = res.data.token;
