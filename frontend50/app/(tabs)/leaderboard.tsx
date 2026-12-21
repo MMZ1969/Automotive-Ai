@@ -2,7 +2,12 @@ import { useTheme } from "@context/ThemeContext";
 import api from "@lib/api";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Image, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+
+// January 2027 points contest (1.0.33). Apple requires the official rules in
+// the app. The card hides itself a week after the contest ends (ET).
+const CONTEST_RULES_URL = "https://automotiveai.app/contest-rules.html";
+const CONTEST_CARD_UNTIL = new Date("2027-02-08T05:00:00Z");
 
 export default function Leaderboard() {
   const { colors } = useTheme();
@@ -119,6 +124,19 @@ export default function Leaderboard() {
         <Text style={{ color: colors.text, fontSize: 28, fontWeight: "900" }}>🏆 Leaderboard</Text>
         <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }}>Top earners by rep points • tap a row to see how</Text>
       </View>
+
+      {new Date() < CONTEST_CARD_UNTIL && (
+        <TouchableOpacity
+          onPress={() => Linking.openURL(CONTEST_RULES_URL)}
+          style={{ marginHorizontal: 16, marginTop: 16, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.green, padding: 14 }}
+        >
+          <Text style={{ color: colors.text, fontWeight: "800", fontSize: 15 }}>🏁 January contest: $50 parts gift card</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 18 }}>
+            Most points from helping others, Jan 1–31 (ET). US + Canada (excl. Quebec), 18+. Apple and Google are not sponsors.
+          </Text>
+          <Text style={{ color: colors.green, fontWeight: "700", fontSize: 13, marginTop: 6 }}>Official rules ›</Text>
+        </TouchableOpacity>
+      )}
 
       <View style={{ flexDirection: "row", margin: 16, backgroundColor: colors.card, borderRadius: 12, padding: 4, borderWidth: 1, borderColor: colors.border }}>
         <TouchableOpacity onPress={() => setTab("DIYER")} style={{ flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: "center", backgroundColor: tab === "DIYER" ? colors.blue : "transparent" }}>

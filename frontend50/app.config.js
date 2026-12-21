@@ -14,7 +14,7 @@ export default {
   expo: {
     name: "AutoAI",
     slug: "frontend50",
-    version: "1.0.32",
+    version: "1.0.33",
     orientation: "portrait",
     icon: "./assets/autoai_icon_1024_tm.png",
     userInterfaceStyle: "light",
@@ -24,7 +24,7 @@ export default {
       bundleIdentifier: "app.automotiveai",
       // Sign in with Apple capability (EAS syncs it to the App ID on build).
       usesAppleSignIn: true,
-      buildNumber: "43",
+      buildNumber: "44",
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSAppTransportSecurity: { NSAllowsArbitraryLoads: true },
@@ -44,7 +44,7 @@ export default {
         backgroundColor: "#050509",
       },
       package: "app.automotiveai",
-      versionCode: 34,
+      versionCode: 35,
       // Required for push on Android: expo-notifications gets the device token
       // through FCM, which needs this file (Firebase app "AutoAI Android").
       googleServicesFile: "./google-services.json",
