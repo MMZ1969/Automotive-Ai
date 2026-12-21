@@ -71,7 +71,20 @@ export default function Register() {
         // "Request failed with status code 400".
         const serverMessage = err?.response?.data?.message || err?.response?.data?.error;
         track("register_error", { reason: String(serverMessage || err?.message || "unknown").slice(0, 80) });
-        Alert.alert("Registration failed", serverMessage || err.message || "Try again.");
+        if (serverMessage === "Email already in use") {
+          // 12/20 funnel: 11 hits — mostly people who already have an account.
+          Alert.alert(
+            "You already have an account",
+            `${cleanEmail} is already signed up. Log in, or reset your password if you forgot it. Signed up with Apple or Google? Use that button instead.`,
+            [
+              { text: "Cancel", style: "cancel" },
+              { text: "Forgot password", onPress: () => router.push({ pathname: "/forgot-password", params: { email: cleanEmail } }) },
+              { text: "Log in", onPress: () => router.push({ pathname: "/(auth)/login", params: { email: cleanEmail } }) },
+            ],
+          );
+        } else {
+          Alert.alert("Registration failed", serverMessage || err.message || "Try again.");
+        }
       }
     } finally {
       setLoading(false);

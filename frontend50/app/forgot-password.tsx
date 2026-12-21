@@ -1,6 +1,6 @@
 import { useTheme } from "@context/ThemeContext";
 import api from "@lib/api";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -8,7 +8,8 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const [email, setEmail] = useState("");
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
 
