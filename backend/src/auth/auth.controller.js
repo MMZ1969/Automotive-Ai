@@ -26,18 +26,18 @@ const isProfane = (text) => {
   return BANNED_WORDS.some(word => lower.includes(word));
 };
 
-// Shared password strength check — one source of truth for all password rules
+// Shared password check — one source of truth for all password rules.
+// 1.0.33: 10+ characters, no number/symbol rules (12/20 funnel: 21 symbol and
+// 9 number blocks even with the checklist). The old rule (8+ with a number and
+// a symbol) is still accepted so 1.0.32's in-app check never passes a password
+// the server then rejects. Drop LEGACY once 1.0.32 is gone.
+const MIN_PASSWORD_LENGTH = 10;
+const LEGACY_SPECIAL = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/;
 const validatePassword = (password) => {
-  if (!password || password.length < 8) {
-    return "Password must be at least 8 characters.";
-  }
-  if (!/[0-9]/.test(password)) {
-    return "Password must contain at least one number.";
-  }
-  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
-    return "Password must contain at least one special character (!@#$%^&* etc).";
-  }
-  return null;
+  if (typeof password !== "string") return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  if (password.length >= MIN_PASSWORD_LENGTH) return null;
+  if (password.length >= 8 && /[0-9]/.test(password) && LEGACY_SPECIAL.test(password)) return null; // 1.0.32 rule
+  return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
 };
 
 // Basic email format check — blocks garbage like "Capshaw" or "Lukas@789"
@@ -499,7 +499,7 @@ export const resetPasswordRedirect = async (req, res) => {
           <form id="resetForm">
             <input type="password" id="newPassword" placeholder="New password" autocomplete="new-password" />
             <input type="password" id="confirmPassword" placeholder="Confirm new password" autocomplete="new-password" />
-            <div class="hint">Must be 8+ characters, include a number and a special character.</div>
+            <div class="hint">At least 10 characters. A short phrase works well.</div>
             <button type="submit" id="submitBtn">Reset Password</button>
           </form>
           <div id="message"></div>

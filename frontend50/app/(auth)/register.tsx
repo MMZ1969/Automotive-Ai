@@ -8,14 +8,12 @@ import { useEffect, useState } from "react";
 import { Alert, Linking, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-// Same rules as the server (validatePassword in backend auth.controller.js).
-// Shown live under the field so nobody finds a rule by failing Sign Up
-// (11/27 funnel: 2 of 5 unfinished installs quit on "needs a number").
-// key = the register_blocked reason logged if Sign Up is tapped anyway.
+// Same rule as the server (validatePassword in backend auth.controller.js).
+// 1.0.33: just 10+ characters. Number/symbol rules dropped after the 12/20
+// funnel still showed 21 symbol and 9 number blocks with the checklist.
+// Shown live under the field; key = the register_blocked reason logged.
 const PASSWORD_RULES = [
-  { key: "password_length", label: "8+ characters", ok: (p: string) => p.length >= 8, message: "Password must be at least 8 characters." },
-  { key: "password_number", label: "a number", ok: (p: string) => /[0-9]/.test(p), message: "Password must contain at least one number." },
-  { key: "password_special", label: "a symbol (!@#$…)", ok: (p: string) => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p), message: "Password must contain at least one special character (!@#$%^&* etc)." },
+  { key: "password_length", label: "10+ characters (a short phrase works)", ok: (p: string) => p.length >= 10, message: "Password must be at least 10 characters." },
 ];
 
 export default function Register() {

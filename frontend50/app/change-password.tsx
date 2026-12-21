@@ -15,7 +15,7 @@ export default function ChangePasswordScreen() {
 
   const handleSubmit = async () => {
     if (!currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim()) { Alert.alert("Missing fields", "Please fill in all fields."); return; }
-    if (newPassword.length < 6) { Alert.alert("Too short", "New password must be at least 6 characters."); return; }
+    if (newPassword.length < 10) { Alert.alert("Too short", "New password must be at least 10 characters."); return; }
     if (newPassword !== confirmPassword) { Alert.alert("Passwords don't match", "New password and confirmation must match."); return; }
     try {
       setSubmitting(true);
