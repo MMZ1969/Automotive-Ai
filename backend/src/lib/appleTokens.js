@@ -81,3 +81,11 @@ export async function revokeAppleToken(refreshToken, userId) {
     console.error(`APPLE REVOKE FAILED | user=${userId} | ${err.message}`);
   }
 }
+
+// Startup self-check: sign one client secret so a bad key shows up in the
+// deploy logs instead of on the first account deletion. No network call.
+if (appleTokensConfigured()) {
+  clientSecret()
+    .then(() => console.log(`APPLE KEY OK | kid=${process.env.APPLE_KEY_ID} | team=${process.env.APPLE_TEAM_ID}`))
+    .catch((err) => console.error(`APPLE KEY BAD | ${err.message}`));
+}
