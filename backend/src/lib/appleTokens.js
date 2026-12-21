@@ -26,11 +26,21 @@ export function appleTokensConfigured() {
   return !!(process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY);
 }
 
+// Rebuild a clean PEM from however the .p8 was pasted: with or without the
+// BEGIN/END lines, quotes, literal "\n", or line breaks turned into spaces.
+function normalizePem(raw) {
+  const b64 = raw
+    .replace(/\\n/g, "\n")
+    .replace(/-----(BEGIN|END) [A-Z ]*-----/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "");
+  const lines = b64.match(/.{1,64}/g) || [];
+  return `-----BEGIN PRIVATE KEY-----\n${lines.join("\n")}\n-----END PRIVATE KEY-----`;
+}
+
 let keyPromise = null;
 async function clientSecret() {
   if (!keyPromise) {
-    const pem = process.env.APPLE_PRIVATE_KEY.replace(/\\n/g, "\n").trim();
-    keyPromise = importPKCS8(pem, "ES256").catch((e) => { keyPromise = null; throw e; });
+    keyPromise = importPKCS8(normalizePem(process.env.APPLE_PRIVATE_KEY), "ES256").catch((e) => { keyPromise = null; throw e; });
   }
   const key = await keyPromise;
   return new SignJWT({})
@@ -87,5 +97,5 @@ export async function revokeAppleToken(refreshToken, userId) {
 if (appleTokensConfigured()) {
   clientSecret()
     .then(() => console.log(`APPLE KEY OK | kid=${process.env.APPLE_KEY_ID} | team=${process.env.APPLE_TEAM_ID}`))
-    .catch((err) => console.error(`APPLE KEY BAD | ${err.message}`));
+    .catch((err) => console.error(`APPLE KEY BAD | ${err.message} | base64 chars=${normalizePem(process.env.APPLE_PRIVATE_KEY).replace(/-----[^-]+-----|\s/g, "").length} (a .p8 is about 200)`));
 }
