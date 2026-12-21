@@ -458,6 +458,46 @@ export const toggleCommentLike = async (req, res) => {
 };
 
 // DELETE a comment or reply
+// EDIT own comment or reply (1.0.33). Author only (admins can delete, not
+// rewrite someone's words). Same content rule as adding one; sets editedAt.
+const COMMENT_MAX_LENGTH = 5000;
+export const updateComment = async (req, res) => {
+  try {
+    const postId = Number(req.params.id);
+    const commentId = Number(req.params.commentId);
+    const content = typeof req.body?.content === "string" ? req.body.content : "";
+
+    if (!content.trim()) {
+      return res.status(400).json({ error: "Comment content cannot be empty" });
+    }
+    if (content.length > COMMENT_MAX_LENGTH) {
+      return res.status(400).json({ error: `Comments can be up to ${COMMENT_MAX_LENGTH} characters.` });
+    }
+
+    const existing = await prisma.comment.findUnique({
+      where: { id: commentId },
+      select: { userId: true, postId: true, content: true },
+    });
+    if (!existing || existing.postId !== postId) return res.status(404).json({ error: "Comment not found" });
+    if (existing.userId !== req.user.id) {
+      return res.status(403).json({ error: "You can only edit your own comments" });
+    }
+    if (existing.content === content) {
+      return res.json({ id: commentId, content, unchanged: true });
+    }
+
+    const updated = await prisma.comment.update({
+      where: { id: commentId },
+      data: { content, editedAt: new Date() },
+      select: { id: true, content: true, editedAt: true },
+    });
+    res.json(updated);
+  } catch (err) {
+    console.error("UPDATE COMMENT ERROR:", err);
+    res.status(500).json({ error: "Failed to update comment" });
+  }
+};
+
 export const deleteComment = async (req, res) => {
   try {
     const commentId = Number(req.params.commentId);

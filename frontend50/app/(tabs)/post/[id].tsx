@@ -25,6 +25,8 @@ export default function PostDetail() {
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editContent, setEditContent] = useState("");
   const [saving, setSaving] = useState(false);
+  // null = the edit modal is editing the post; otherwise the comment/reply being edited.
+  const [editingComment, setEditingComment] = useState<any>(null);
   const [replyingTo, setReplyingTo] = useState<any>(null);
   const [replyText, setReplyText] = useState("");
   const [submittingReply, setSubmittingReply] = useState(false);
@@ -157,10 +159,30 @@ export default function PostDetail() {
     ]);
   };
 
-  const handleEdit = () => { setEditContent(post?.content || ""); setEditModalVisible(true); };
+  const handleEdit = () => { setEditingComment(null); setEditContent(post?.content || ""); setEditModalVisible(true); };
+
+  const handleEditComment = (c: any) => { setEditingComment(c); setEditContent(c.content || ""); setEditModalVisible(true); };
 
   const handleSaveEdit = async () => {
     if (!editContent.trim()) return;
+    if (editingComment) {
+      const target = editingComment;
+      try {
+        setSaving(true);
+        const res = await api.put(`/api/posts/${id}/comments/${target.id}`, { content: editContent });
+        setPost((prev: any) => prev && ({
+          ...prev,
+          comments: prev.comments.map((c: any) =>
+            c.id === target.id ? { ...c, content: res.data?.content ?? editContent, editedAt: res.data?.editedAt ?? c.editedAt } : c
+          ),
+        }));
+        setEditModalVisible(false);
+        setEditingComment(null);
+      } catch (err: any) {
+        Alert.alert("Error", err?.response?.data?.error || "Could not update comment. Try again.");
+      } finally { setSaving(false); }
+      return;
+    }
     try {
       setSaving(true);
       await api.put(`/api/posts/${id}`, { content: editContent });
@@ -218,10 +240,12 @@ export default function PostDetail() {
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
           <TouchableOpacity style={{ flex: 1, backgroundColor: "#00000088" }} onPress={() => setEditModalVisible(false)} />
           <ScrollView style={{ backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20 }} contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
-            <Text style={{ color: colors.text, fontSize: 20, fontWeight: "900", marginBottom: 16 }}>✏️ Edit Post</Text>
+            <Text style={{ color: colors.text, fontSize: 20, fontWeight: "900", marginBottom: 16 }}>
+              {editingComment ? (editingComment.parentId ? "✏️ Edit Reply" : "✏️ Edit Comment") : "✏️ Edit Post"}
+            </Text>
             <TextInput
               value={editContent} onChangeText={setEditContent} multiline autoFocus
-              placeholder="What's on your mind?" placeholderTextColor={colors.textMuted}
+              placeholder={editingComment ? "Your comment" : "What's on your mind?"} placeholderTextColor={colors.textMuted}
               style={{ backgroundColor: colors.background, color: colors.text, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.blue, fontSize: 15, lineHeight: 22, minHeight: 120, textAlignVertical: "top", marginBottom: 16 }}
             />
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 30 }}>
@@ -398,7 +422,7 @@ export default function PostDetail() {
                   </View>
                   <Text style={{ color: colors.blue, fontWeight: "700" }}>{item.user?.name || "Anonymous"}</Text>
                   <MechanicBadge user={item.user} size="sm" />
-                  <Text style={{ color: colors.textMuted, fontSize: 11, marginLeft: "auto" }}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 11, marginLeft: "auto" }}>{new Date(item.createdAt).toLocaleDateString()}{item.editedAt ? " · edited" : ""}</Text>
                 </TouchableOpacity>
                 <RichText
                   text={item.content}
@@ -416,6 +440,11 @@ export default function PostDetail() {
                       {isReplying ? "✕ Cancel" : `💬 Reply${replies.length > 0 ? ` (${replies.length})` : ""}`}
                     </Text>
                   </TouchableOpacity>
+                  {item.user?.id === user?.id && (
+                    <TouchableOpacity onPress={() => handleEditComment(item)}>
+                      <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>✏️ Edit</Text>
+                    </TouchableOpacity>
+                  )}
                   {item.user?.id === user?.id && (
                     <TouchableOpacity onPress={() => handleDeleteComment(item.id, false)}>
                       <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>🗑️ Delete</Text>
@@ -436,7 +465,7 @@ export default function PostDetail() {
                           </View>
                           <Text style={{ color: colors.blue, fontWeight: "700", fontSize: 13 }}>{reply.user?.name || "Anonymous"}</Text>
                           <MechanicBadge user={reply.user} size="xs" />
-                          <Text style={{ color: colors.textMuted, fontSize: 10, marginLeft: "auto" }}>{new Date(reply.createdAt).toLocaleDateString()}</Text>
+                          <Text style={{ color: colors.textMuted, fontSize: 10, marginLeft: "auto" }}>{new Date(reply.createdAt).toLocaleDateString()}{reply.editedAt ? " · edited" : ""}</Text>
                         </TouchableOpacity>
                         <RichText
                           text={reply.content}
@@ -449,6 +478,11 @@ export default function PostDetail() {
                             <Text style={{ fontSize: 12 }}>{replyLiked ? "❤️" : "🤍"}</Text>
                             <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "600" }}>{reply.likes?.length || 0}</Text>
                           </TouchableOpacity>
+                          {reply.user?.id === user?.id && (
+                            <TouchableOpacity onPress={() => handleEditComment(reply)}>
+                              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "700" }}>✏️ Edit</Text>
+                            </TouchableOpacity>
+                          )}
                           {reply.user?.id === user?.id && (
                             <TouchableOpacity onPress={() => handleDeleteComment(reply.id, true)}>
                               <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "700" }}>🗑️ Delete</Text>

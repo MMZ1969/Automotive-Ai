@@ -126,6 +126,7 @@ model Comment {
   content   String
   parentId  Int?
   createdAt DateTime  @default(now())
+  editedAt  DateTime? // set when the author edits it (1.0.33)
   post      Post      @relation(fields: [postId], references: [id])
   user      User      @relation(fields: [userId], references: [id])
   parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
