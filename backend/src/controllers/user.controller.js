@@ -457,16 +457,16 @@ export async function getFollowing(req, res) {
 export async function requestVerification(req, res) {
   try {
     const userId = req.user.id;
-    const { licenseNumber, shopName, shopLocation, experience, proofPhotoUrl } = req.body;
+    const { licenseNumber, shopLocation, experience, proofPhotoUrl } = req.body;
+    // Shop name optional since 1.0.33 (12/20 funnel: 3 mechanics blocked on it,
+    // mostly independent / mobile). Blank is stored as "Independent / mobile".
+    const shopName = String(req.body.shopName || "").trim().slice(0, 120) || "Independent / mobile";
 
     // "Verified" = we checked this is a real, working mechanic. Accept an ASE /
     // cert number OR a proof photo (work badge, uniform, cert, business card).
     const hasProofPhoto =
       typeof proofPhotoUrl === "string" &&
       proofPhotoUrl.startsWith("https://firebasestorage.googleapis.com/");
-    if (!shopName || !String(shopName).trim()) {
-      return res.status(400).json({ error: "Shop or business name is required." });
-    }
     if (!(licenseNumber && String(licenseNumber).trim()) && !hasProofPhoto) {
       return res.status(400).json({ error: "Add your ASE / certification number or a proof photo." });
     }

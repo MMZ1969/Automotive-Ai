@@ -80,11 +80,6 @@ export default function VerifyMechanic() {
   };
 
   const handleSubmit = async () => {
-    if (!shopName.trim()) {
-      track("verify_form_blocked", { reason: "shop_name" });
-      Alert.alert("Missing info", "Shop or business name is required.");
-      return;
-    }
     if (alreadyVerified && !licenseNumber.trim()) {
       track("verify_form_blocked", { reason: "cert_number" });
       Alert.alert("Add your number", "To become Certified, add your ASE number or state license / certification number.");
@@ -183,9 +178,9 @@ export default function VerifyMechanic() {
           </Text>
         )}
 
-        <Text style={labelStyle}>Shop / Business Name *</Text>
+        <Text style={labelStyle}>Shop / Business Name (optional)</Text>
         <TextInput
-          placeholder="e.g. Mike's Auto Repair, Monro, or Mobile"
+          placeholder="e.g. Mike's Auto Repair. Leave blank if independent or mobile"
           placeholderTextColor={colors.textMuted}
           value={shopName}
           onChangeText={setShopName}
@@ -194,7 +189,7 @@ export default function VerifyMechanic() {
 
         <Text style={labelStyle}>Shop Location</Text>
         <TextInput
-          placeholder="Town, ST or ZIP (e.g. Bridgeton, NJ)"
+          placeholder="Town, state or country, or ZIP (e.g. Bridgeton, NJ)"
           placeholderTextColor={colors.textMuted}
           value={shopLocation}
           onChangeText={setShopLocation}
