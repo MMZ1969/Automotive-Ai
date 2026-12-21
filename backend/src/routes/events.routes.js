@@ -34,6 +34,7 @@ export const ONBOARDING_STEPS = new Set([
   "vehicle_add_blocked", // meta { reason }
   "vehicle_saved",       // meta { first, vin }
   "vehicle_add_error",
+  "vehicle_add_leave",   // meta { first, filled, scanned, details } — left without saving (1.0.33)
   "vin_scan",            // meta { ok }
   "verify_form_view",    // mechanic verification form
   "verify_form_blocked", // meta { reason }

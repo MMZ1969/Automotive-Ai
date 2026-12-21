@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -37,6 +37,19 @@ export default function AddVehicleScreen() {
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [scanning, setScanning] = useState(false);
+  // 1.0.33: only Year / Make / Model up front; the rest behind "More details".
+  // 12/20 funnel: 19 opened, 3 saved, 0 blocked — people left without trying.
+  const [showDetails, setShowDetails] = useState(false);
+
+  // Log leaving without saving, with how far they got (no typed text sent).
+  const savedRef = useRef(false);
+  const leaveRef = useRef({ filled: 0, scanned: false, details: false });
+  leaveRef.current.filled = [make, model, year, trim, color, mileage, vin, notes].filter((f) => f.trim()).length;
+  leaveRef.current.details = showDetails;
+  const firstRef = useRef(!user?.hasCompletedOnboarding);
+  useEffect(() => () => {
+    if (!savedRef.current) track("vehicle_add_leave", { first: firstRef.current, ...leaveRef.current });
+  }, []);
 
   const handleScanVin = () => {
     Alert.alert(
@@ -110,6 +123,8 @@ export default function AddVehicleScreen() {
       }
 
       setVin(scannedVin);
+      leaveRef.current.scanned = true;
+      setShowDetails(true); // so they can see the VIN and decoded trim
       track("vin_scan", { ok: true });
 
       // Step 2 — NHTSA API decodes the VIN for free
@@ -152,7 +167,7 @@ export default function AddVehicleScreen() {
   const handleSave = async () => {
     if (!make.trim() || !model.trim() || !year.trim()) {
       track("vehicle_add_blocked", { reason: "missing_fields" });
-      Alert.alert("Missing Fields", "Make, Model and Year are required.");
+      Alert.alert("Almost there", "Add the year, make and model, or scan your VIN.");
       return;
     }
 
@@ -169,7 +184,8 @@ export default function AddVehicleScreen() {
         notes,
         ...decodedVinData,
       });
-      track("vehicle_saved", { first: !user?.hasCompletedOnboarding, vin: !!vin });
+      savedRef.current = true;
+      track("vehicle_saved", { first: !user?.hasCompletedOnboarding, vin: !!vin, details: showDetails });
       // Pull the fresh user object so hasCompletedOnboarding reflects
       // the backend update immediately, not on next login.
       await refreshUser();
@@ -217,10 +233,8 @@ export default function AddVehicleScreen() {
           onPress={handleScanVin}
           disabled={scanning}
           style={{
-            backgroundColor: "#0a1628",
+            backgroundColor: "#345bff",
             borderRadius: 14,
-            borderWidth: 1,
-            borderColor: "#345bff44",
             padding: 18,
             flexDirection: "row",
             alignItems: "center",
@@ -231,54 +245,72 @@ export default function AddVehicleScreen() {
         >
           {scanning ? (
             <>
-              <ActivityIndicator color="#345bff" size="small" />
-              <Text style={{ color: "#345bff", fontWeight: "700", fontSize: 16 }}>
+              <ActivityIndicator color="white" size="small" />
+              <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }}>
                 Reading VIN...
               </Text>
             </>
           ) : (
             <>
-              <MaterialCommunityIcons name="barcode-scan" size={26} color="#345bff" />
+              <MaterialCommunityIcons name="barcode-scan" size={26} color="white" />
               <View>
-                <Text style={{ color: "#345bff", fontWeight: "700", fontSize: 16 }}>
-                  Scan VIN
+                <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }}>
+                  Scan your VIN
                 </Text>
-                <Text style={{ color: "#6b7280", fontSize: 12, marginTop: 2 }}>
-                  AI reads your VIN & autofills vehicle details
+                <Text style={{ color: "#dbe3ff", fontSize: 12, marginTop: 2 }}>
+                  Photo of the dash or door sticker. We fill in the rest
                 </Text>
               </View>
             </>
           )}
         </TouchableOpacity>
 
-        <Text style={styles.label}>Make *</Text>
+        <Text style={{ color: "#6b7280", fontSize: 13, textAlign: "center", marginBottom: 4 }}>
+          or just type these three
+        </Text>
+
+        <Text style={styles.label}>Year</Text>
+        <TextInput
+          style={styles.input}
+          value={year}
+          onChangeText={(t) => setYear(t.replace(/[^0-9]/g, "").slice(0, 4))}
+          placeholder="2018"
+          placeholderTextColor="#6b7280"
+          keyboardType="number-pad"
+          maxLength={4}
+        />
+
+        <Text style={styles.label}>Make</Text>
         <TextInput
           style={styles.input}
           value={make}
           onChangeText={setMake}
           placeholder="Ford, Chevy, Toyota..."
           placeholderTextColor="#6b7280"
+          autoCapitalize="words"
         />
 
-        <Text style={styles.label}>Model *</Text>
+        <Text style={styles.label}>Model</Text>
         <TextInput
           style={styles.input}
           value={model}
           onChangeText={setModel}
-          placeholder="Mustang, Silverado, Supra..."
+          placeholder="F-150, Silverado, Camry..."
           placeholderTextColor="#6b7280"
+          autoCapitalize="words"
         />
 
-        <Text style={styles.label}>Year *</Text>
-        <TextInput
-          style={styles.input}
-          value={year}
-          onChangeText={setYear}
-          placeholder="2024"
-          placeholderTextColor="#6b7280"
-          keyboardType="numeric"
-        />
+        <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
+          <Text style={styles.saveButtonText}>🚗 Add Vehicle</Text>
+        </TouchableOpacity>
 
+        <TouchableOpacity onPress={() => setShowDetails((s) => !s)} style={{ paddingVertical: 10, alignItems: "center" }}>
+          <Text style={{ color: "#345bff", fontSize: 15, fontWeight: "600" }}>
+            {showDetails ? "Hide details" : "More details (optional): trim, mileage, VIN…"}
+          </Text>
+        </TouchableOpacity>
+
+        {showDetails && (<>
         <Text style={styles.label}>Trim</Text>
         <TextInput
           style={styles.input}
@@ -326,10 +358,8 @@ export default function AddVehicleScreen() {
           placeholderTextColor="#6b7280"
           multiline
         />
-
-        <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-          <Text style={styles.saveButtonText}>🚗 Add Vehicle</Text>
-        </TouchableOpacity>
+        <View style={{ height: 40 }} />
+        </>)}
       </KeyboardAwareScrollView>
     </SafeAreaView>
   );
@@ -363,7 +393,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
     marginTop: 24,
-    marginBottom: 40,
+    marginBottom: 8,
   },
   saveButtonText: {
     color: "white",
