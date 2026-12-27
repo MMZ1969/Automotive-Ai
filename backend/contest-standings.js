@@ -27,8 +27,12 @@ export const FROM_OTHERS = new Set([
   "post_like", "comment_like", "comment_received", "review_received",
   "job_completed", "part_sold", "referral", "referral_welcome",
 ]);
+// Not contest points (attorney review 12/24; rules Section 5): anything tied to
+// a job or a part sale, because those can involve payment and "a purchase does
+// not improve your chances". They stay on the profile/leaderboard.
+export const NOT_IN_CONTEST = new Set(["review_received", "job_completed", "part_sold", "job_confirmed"]);
 // Everything else (post, question, diagnosis, photo_diagnosis, part_listed,
-// car_show, job_confirmed) is self-earned and capped per day.
+// car_show) is self-earned and capped per day.
 
 // Offset of a time zone at a given instant, in minutes (e.g. -300 for EST).
 function tzOffsetMinutes(date, timeZone) {
@@ -64,6 +68,7 @@ export function computeStandings(events, eligible, realActors, rules = RULES) {
   };
   for (const e of events) {
     if (!eligible.has(e.userId)) continue;
+    if (NOT_IN_CONTEST.has(e.reason)) continue;
     const s = get(e.userId);
     let pts = e.points;
     if (FROM_OTHERS.has(e.reason)) {
@@ -133,7 +138,7 @@ async function main() {
       log(`  ${String(i + 1).padStart(2)}. ${String(r.total).padStart(4)} pts  (others ${r.others} from ${r.people} people · self ${r.self}${r.dropped ? ` · ${r.dropped} over caps` : ""})  ${r.qualifies ? "✓ QUALIFIES" : "  below minimum"}  #${r.userId} ${r.user.name ?? "(no name)"} [${r.user.role}]`);
     });
     const winner = rows.find((r) => r.qualifies);
-    log(`\n${winner ? `Leader: #${winner.userId} ${winner.user.name} — confirm eligibility (18+, US or Canada outside Quebec; Canada: skill-testing question) before awarding.` : "No one qualifies yet — per the rules, no prize is awarded for a month nobody qualifies."}`);
+    log(`\n${winner ? `Leader: #${winner.userId} ${winner.user.name} — confirm eligibility (US resident, 18+ and age of majority in their state; not Sponsor/admin/family) before awarding.` : "No one qualifies yet — per the rules, no prize is awarded for a month nobody qualifies."}`);
     mkdirSync("reports", { recursive: true });
     writeFileSync(`reports/contest-${month}.txt`, out.join("\n") + "\n", "utf8");
     log(`Saved to reports/contest-${month}.txt`);

@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 // January 2027 points contest (1.0.33). Apple requires the official rules in
-// the app. The card hides itself a week after the contest ends (ET).
+// the app, so the card opens app/contest-rules.tsx (1.0.34). The card hides itself a week after the contest ends (ET).
 const CONTEST_RULES_URL = "https://automotiveai.app/contest-rules.html";
 const CONTEST_CARD_UNTIL = new Date("2027-02-08T05:00:00Z");
 
@@ -127,12 +127,12 @@ export default function Leaderboard() {
 
       {new Date() < CONTEST_CARD_UNTIL && (
         <TouchableOpacity
-          onPress={() => Linking.openURL(CONTEST_RULES_URL)}
+          onPress={() => router.push("/contest-rules")}
           style={{ marginHorizontal: 16, marginTop: 16, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.green, padding: 14 }}
         >
           <Text style={{ color: colors.text, fontWeight: "800", fontSize: 15 }}>🏁 January contest: $50 parts gift card</Text>
           <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 18 }}>
-            Most points from helping others, Jan 1–31 (ET). US + Canada (excl. Quebec), 18+. Apple and Google are not sponsors.
+            Most points from helping others, Jan 1–31 (ET). US residents, 18+. Apple and Google are not sponsors.
           </Text>
           <Text style={{ color: colors.green, fontWeight: "700", fontSize: 13, marginTop: 6 }}>Official rules ›</Text>
         </TouchableOpacity>

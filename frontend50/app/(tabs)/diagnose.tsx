@@ -434,9 +434,14 @@ finally { setLoading(false); diagnoseInFlight.current = false; }
           style={{ backgroundColor: recording ? "#ef4444" : colors.card, paddingVertical: 22, borderRadius: 16, borderWidth: 1, borderColor: recording ? "#ef4444" : colors.border, alignItems: "center", marginBottom: 14 }}>
           <MaterialCommunityIcons name="microphone" size={32} color={recording ? "white" : colors.textSecondary} />
           <Text style={{ color: recording ? "white" : colors.textSecondary, fontWeight: "700", fontSize: 16, marginTop: 8 }}>
-            {recording ? "Listening... tap to stop" : "Tap to Speak"}
+            {recording ? "Listening... tap to stop" : "Describe it out loud"}
           </Text>
         </TouchableOpacity>
+        {/* 1.0.34: people pointed the phone at the engine (John Cann, 12/25); speech
+            recognition turned the noise into random words. */}
+        <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: "center", marginTop: -6, marginBottom: 14, paddingHorizontal: 12 }}>
+          Talk to us, not the engine. AutoAI reads your description; it doesn't listen to engine sounds.
+        </Text>
 
         <TouchableOpacity onPress={handleDiagnose} disabled={loading || (!query.trim() && !selectedVehicle)}
           style={{ backgroundColor: loading || (!query.trim() && !selectedVehicle) ? colors.border : colors.blue, paddingVertical: 22, borderRadius: 16, alignItems: "center", marginBottom: loading ? 14 : 24, flexDirection: "row", justifyContent: "center", gap: 10 }}>
