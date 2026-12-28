@@ -31,6 +31,7 @@ import uploadRoutes from "./routes/upload.js";
 import userRoutes from "./routes/user.routes.js";
 import vehiclesRoutes from "./routes/vehicles.routes.js";
 import eventsRoutes from "./routes/events.routes.js";
+import termsRoutes from "./routes/terms.routes.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -197,6 +198,7 @@ app.use("/api/car-shows", carShowRoutes);
 app.use("/api/messages", messagesRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/events", eventsRoutes); // onboarding step logging (no auth required)
+app.use("/api/terms", termsRoutes); // Terms acceptance gate (1.0.34)
 
 // ─── DIAGNOSIS CACHE ──────────────────────────────────────────────────────────
 // Keyed by vehicle + exact query text. Two users (or the same user twice)

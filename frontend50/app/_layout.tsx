@@ -1,3 +1,4 @@
+import TermsGate, { useTermsStatus } from "@components/TermsGate";
 import { AuthProvider, useAuth } from "@context/AuthContext";
 import { LogProvider } from "@context/LogContext";
 import { ThemeProvider } from "@context/ThemeContext";
@@ -40,6 +41,9 @@ function RouteGuard() {
   const router = useRouter();
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
+  // Terms acceptance gate (1.0.34): blocks the app until the current Terms
+  // are accepted. Fails open if the status can't be loaded.
+  const terms = useTermsStatus(user && !user.isBanned ? user.id : undefined);
 
   // Push taps. Covers both a running app and a cold start from the
   // notification. Reminder pushes carry { type: "REMINDER", vehicleId } and
@@ -94,6 +98,10 @@ function RouteGuard() {
 
   if (user?.isBanned) {
     return <BannedScreen />;
+  }
+
+  if (user && terms.status && !terms.status.accepted && !PUBLIC_ROUTES.includes(segments[0])) {
+    return <TermsGate status={terms.status} onAccepted={terms.markAccepted} onStale={terms.reload} />;
   }
 
   return <Slot />;

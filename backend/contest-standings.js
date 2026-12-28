@@ -139,6 +139,18 @@ async function main() {
     });
     const winner = rows.find((r) => r.qualifies);
     log(`\n${winner ? `Leader: #${winner.userId} ${winner.user.name} — confirm eligibility (US resident, 18+ and age of majority in their state; not Sponsor/admin/family) before awarding.` : "No one qualifies yet — per the rules, no prize is awarded for a month nobody qualifies."}`);
+    // Contest Rules §3: a potential winner must have accepted the current Terms
+    // in the app before being confirmed (1.0.34 acceptance screen).
+    if (winner) {
+      const { CURRENT_TERMS_VERSION } = await import("./src/lib/terms.js");
+      const accepted = await prisma.termsAcceptance.findFirst({
+        where: { userId: winner.userId, version: CURRENT_TERMS_VERSION },
+        orderBy: { acceptedAt: "desc" },
+      });
+      log(accepted
+        ? `Terms: ✓ accepted version ${CURRENT_TERMS_VERSION} on ${fmt(accepted.acceptedAt)}`
+        : `Terms: ✗ has NOT accepted version ${CURRENT_TERMS_VERSION} — can't be confirmed until they accept it in the app (1.0.34+).`);
+    }
     mkdirSync("reports", { recursive: true });
     writeFileSync(`reports/contest-${month}.txt`, out.join("\n") + "\n", "utf8");
     log(`Saved to reports/contest-${month}.txt`);

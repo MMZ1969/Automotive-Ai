@@ -15,6 +15,8 @@ const router = express.Router();
 // Keep in sync with lib/track.ts in the app.
 export const ONBOARDING_STEPS = new Set([
   "first_open",          // first launch on this install (intro slides not seen yet)
+  "terms_view",          // Terms acceptance screen shown (1.0.34); meta { version }
+  "terms_accept",        // Terms accepted; meta { version }
   "slides_done",         // meta { slide, skipped }
   "welcome_view",
   "login_view",

@@ -99,6 +99,19 @@ model PointEvent {
   @@index([userId, createdAt])
 }
 
+// Terms of Service acceptance records (1.0.34). One row per acceptance.
+// No relation to User on purpose: the Privacy Policy keeps these after an
+// account is deleted, to show which terms a user accepted.
+model TermsAcceptance {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  version      String   // CURRENT_TERMS_VERSION in src/lib/terms.js
+  checkboxText String   // the box text the user saw and checked
+  acceptedAt   DateTime @default(now())
+
+  @@index([userId, version])
+}
+
 model Post {
   id              Int       @id @default(autoincrement())
   userId          Int
