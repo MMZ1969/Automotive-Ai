@@ -243,7 +243,7 @@ export default function NearMe() {
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Text style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>{selectedPin.name}</Text>
-                  <MechanicBadge user={{ role: "MECHANIC", isVerified: selectedPin.isVerified, isCertified: selectedPin.isCertified }} size="sm" short />
+                  <MechanicBadge user={{ id: selectedPin.id, role: "MECHANIC", isVerified: selectedPin.isVerified, isCertified: selectedPin.isCertified }} size="sm" short />
                 </View>
                 <Text style={{ color: colors.textSecondary, fontSize: 13 }}>📍 {selectedPin.location}</Text>
               </View>

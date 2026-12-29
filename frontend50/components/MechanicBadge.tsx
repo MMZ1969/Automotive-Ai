@@ -47,8 +47,13 @@ export async function showBadgeNote(tier: "certified" | "verified", userId?: num
   let reviewedAt: string | null = null;
   if (userId) {
     try {
-      const res = await api.get(`/api/users/${userId}/badge`);
-      reviewedAt = res.data?.reviewedAt ?? null;
+      // Slow network: after 3 s show the note without the date. A race, not an
+      // axios timeout, because a timeout would trip api.ts's fallback host.
+      const res: any = await Promise.race([
+        api.get(`/api/users/${userId}/badge`),
+        new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
+      reviewedAt = res?.data?.reviewedAt ?? null;
     } catch {}
   }
   const t = TIER_STYLE[tier];

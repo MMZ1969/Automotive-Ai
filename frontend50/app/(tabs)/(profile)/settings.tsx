@@ -1,3 +1,4 @@
+import { showBadgeNote } from "@components/MechanicBadge";
 import { useAuth } from "@context/AuthContext";
 import { useTheme } from "@context/ThemeContext";
 import api from "@lib/api";
@@ -249,22 +250,22 @@ export default function Settings() {
           <Text style={sectionTitle}>Mechanic Badge</Text>
           <View style={card}>
             {(user as any)?.isCertified ? (
-              <View style={row}>
-                <View>
+              <TouchableOpacity style={row} onPress={() => showBadgeNote("certified", user?.id)}>
+                <View style={{ flex: 1 }}>
                   <Text style={labelStyle}>🏁 Credential Reviewed</Text>
                   <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>We reviewed your certification or license number by hand</Text>
                 </View>
-                <Text style={{ color: colors.green, fontSize: 13 }}>Active</Text>
-              </View>
+                <Text style={{ color: colors.green, fontSize: 13 }}>Active ⓘ</Text>
+              </TouchableOpacity>
             ) : user?.isVerified ? (
               <>
-                <View style={row}>
-                  <View>
+                <TouchableOpacity style={row} onPress={() => showBadgeNote("verified", user?.id)}>
+                  <View style={{ flex: 1 }}>
                     <Text style={labelStyle}>📷 Work Photo Reviewed</Text>
                     <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>We reviewed your work photo by hand</Text>
                   </View>
-                  <Text style={{ color: colors.green, fontSize: 13 }}>Active</Text>
-                </View>
+                  <Text style={{ color: colors.green, fontSize: 13 }}>Active ⓘ</Text>
+                </TouchableOpacity>
                 <TouchableOpacity style={row} onPress={() => router.push("/(tabs)/mechanic/verify" as any)}>
                   <View style={{ flex: 1 }}>
                     <Text style={labelStyle}>🏁 Get Credential Reviewed</Text>

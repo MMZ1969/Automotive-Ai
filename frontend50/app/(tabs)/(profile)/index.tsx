@@ -1,5 +1,5 @@
 import { useAuth } from "@context/AuthContext";
-import { mechanicTier, TIER_STYLE } from "@components/MechanicBadge";
+import { mechanicTier, showBadgeNote, TIER_STYLE } from "@components/MechanicBadge";
 import { useTheme } from "@context/ThemeContext";
 import api from "@lib/api";
 import { ensureFirebaseAuth } from "@lib/firebaseAuth";
@@ -215,7 +215,12 @@ export default function Profile() {
         </Text>
         <Text style={{ color: colors.textSecondary, marginTop: 4 }}>{user.email}</Text>
 
-        <View style={{
+        {/* Reviewed badges open the same note as MechanicBadge; plain role pills don't. */}
+        <TouchableOpacity
+          disabled={!tierStyle}
+          onPress={() => { if (myTier === "certified" || myTier === "verified") showBadgeNote(myTier, user.id); }}
+          accessibilityRole={tierStyle ? "button" : undefined}
+          style={{
           marginTop: 10,
           backgroundColor: tierStyle ? tierStyle.bg : isMechanic ? colors.blue : colors.green,
           paddingVertical: 6, paddingHorizontal: 16, borderRadius: 20,
@@ -225,7 +230,10 @@ export default function Profile() {
           <Text style={{ color: tierStyle ? tierStyle.text : "white", fontWeight: "700", fontSize: 13 }}>
             {tierStyle ? `${tierStyle.emoji} ${tierStyle.label}` : isMechanic ? "🔧 MECHANIC" : "🔧 DIYER"}
           </Text>
-        </View>
+        </TouchableOpacity>
+        {tierStyle && (
+          <Text style={{ color: colors.textMuted, fontSize: 11, fontStyle: "italic", marginTop: 4 }}>{tierStyle.limit} · tap badge for details</Text>
+        )}
 
         {/* STATS ROW */}
         <View style={{ flexDirection: "row", gap: 12, marginTop: 20 }}>
