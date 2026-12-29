@@ -33,14 +33,14 @@ export default function AddFirstVehicle() {
           Welcome{user?.name ? `, ${user.name}` : ""}!
         </Text>
         <Text style={{ color: colors.textSecondary, fontSize: 15, textAlign: "center", lineHeight: 24, marginBottom: 32 }}>
-          Get verified to earn the badge, show up on the Near Me map, and start landing job requests from drivers nearby.
+          Apply for a mechanic badge to show up on the Near Me map and start landing job requests from drivers nearby.
         </Text>
 
         <TouchableOpacity
           onPress={() => { tap("get_verified"); router.push("/(tabs)/mechanic/verify"); }}
           style={{ backgroundColor: colors.blue, paddingVertical: 16, borderRadius: 14, alignItems: "center", width: "100%", marginBottom: 12 }}
         >
-          <Text style={{ color: "white", fontSize: 17, fontWeight: "700" }}>⭐ Get Verified</Text>
+          <Text style={{ color: "white", fontSize: 17, fontWeight: "700" }}>⭐ Apply for a badge</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

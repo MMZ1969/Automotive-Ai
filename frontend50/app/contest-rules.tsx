@@ -64,6 +64,10 @@ const RULES: Block[] = [
  },
  {
   "t": "li",
+  "x": "A potential winner must have accepted the current AutoAI Terms of Service in the app before being confirmed as the winner."
+ },
+ {
+  "t": "li",
   "x": "One account per person. People found using more than one account are disqualified."
  },
  {
@@ -88,7 +92,7 @@ const RULES: Block[] = [
  },
  {
   "t": "p",
-  "x": "Every eligible member with an AutoAI account is automatically entered. You earn contest points through the following activity:"
+  "x": "Every eligible member with an AutoAI account is automatically entered. A member who does not want to take part may opt out by emailing the address in Section 13. You earn contest points through the following activity:"
  },
  {
   "t": "th",
@@ -142,7 +146,7 @@ const RULES: Block[] = [
  },
  {
   "t": "p",
-  "x": "If a checkered flag is taken back during the Contest Period, the points it gave are subtracted. Points tied to a job or a part sale (completing, confirming, or being reviewed on a job, or selling a part) stay on your AutoAI profile but do not count as contest points."
+  "x": "If a checkered flag is taken back during the Contest Period, the points it gave are subtracted. Points tied to a job or a part sale (completing, confirming, or being reviewed on a job, or selling a part) stay on your AutoAI profile but do not count as contest points. No contest points are given for performing vehicle work, and no one should start a repair to earn points."
  },
  {
   "t": "h",
@@ -222,7 +226,7 @@ const RULES: Block[] = [
  },
  {
   "t": "li",
-  "x": "By taking part, members agree to these rules and to the Sponsor's decisions, which are final on all contest matters."
+  "x": "By taking part, members agree to these rules and to the Sponsor's decisions, which are final on all contest matters. The Sponsor may correct a scoring or clerical error before the prize is sent."
  },
  {
   "t": "li",

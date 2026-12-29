@@ -16,7 +16,7 @@ import { storage } from "../../../firebaseConfig.js";
 export default function VerifyMechanic() {
   const { colors } = useTheme();
   const { user, refreshUser } = useAuth();
-  // Already a blue ✓ Verified Mechanic: this screen is the upgrade to gold 🏁 Certified
+  // Already blue 📷 Work Photo Reviewed: this screen is the upgrade to gold 🏁 Credential Reviewed
   const alreadyVerified = !!user?.isVerified && !(user as any)?.isCertified;
   const router = useRouter();
 
@@ -82,7 +82,7 @@ export default function VerifyMechanic() {
   const handleSubmit = async () => {
     if (alreadyVerified && !licenseNumber.trim()) {
       track("verify_form_blocked", { reason: "cert_number" });
-      Alert.alert("Add your number", "To become Certified, add your ASE number or state license / certification number.");
+      Alert.alert("Add your number", "For the 🏁 Credential Reviewed badge, add your ASE number or state license / certification number.");
       return;
     }
     if (!licenseNumber.trim() && !proofPhotoUrl) {
@@ -118,31 +118,31 @@ export default function VerifyMechanic() {
           <TouchableOpacity onPress={() => router.back()}>
             <Text style={{ color: colors.blue, fontSize: 16 }}>← Back</Text>
           </TouchableOpacity>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: "900" }}>{alreadyVerified ? "🏁 Get Certified" : "Get Verified"}</Text>
+          <Text style={{ color: colors.text, fontSize: 22, fontWeight: "900" }}>{alreadyVerified ? "🏁 Credential Reviewed" : "Get a Badge"}</Text>
         </View>
 
         <Text style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginBottom: 16 }}>
           {alreadyVerified
-            ? "You're already a ✓ Verified Mechanic. Add your ASE or state license / certification number to upgrade to the gold 🏁 Certified badge."
-            : "Verified mechanics get a badge on their profile, a highlighted pin on the Near Me map, and more trust from customers. There are two levels:"}
+            ? "You have the 📷 Work Photo Reviewed badge. Add your ASE or state license / certification number for the gold 🏁 Credential Reviewed badge."
+            : "Mechanics with a badge get it on their profile and a highlighted pin on the Near Me map. We review what you send by hand. There are two levels:"}
         </Text>
 
         <View style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: "#60a5fa66", padding: 14, marginBottom: 10 }}>
-          <Text style={{ color: "#93c5fd", fontSize: 13, fontWeight: "800", marginBottom: 4 }}>✓ Verified Mechanic (blue): no license needed</Text>
+          <Text style={{ color: "#93c5fd", fontSize: 13, fontWeight: "800", marginBottom: 4 }}>📷 Work Photo Reviewed (blue): no license needed</Text>
           <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 19 }}>
-            Show us you're a working mechanic with ONE photo:{"\n"}
-            • Your work ID, badge, or shop uniform{"\n"}
-            • Your business card or shop sign
+            Send ONE photo of professional work:{"\n"}
+            • You in your shop uniform, or your work ID{"\n"}
+            • You at work, your business card, or your shop sign
           </Text>
         </View>
         <View style={{ backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: "#f59e0b66", padding: 14, marginBottom: 20 }}>
-          <Text style={{ color: "#fcd34d", fontSize: 13, fontWeight: "800", marginBottom: 4 }}>🏁 Certified Mechanic (gold)</Text>
+          <Text style={{ color: "#fcd34d", fontSize: 13, fontWeight: "800", marginBottom: 4 }}>🏁 Credential Reviewed (gold)</Text>
           <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 19 }}>
-            Add your ASE number or state license / certification number below. We check it, and you get the gold badge and gold pin.
+            Add your ASE number or state license / certification number below. We review it by hand (we don't confirm it with the issuer), and you get the gold badge and gold pin.
           </Text>
         </View>
 
-        <Text style={labelStyle}>{alreadyVerified ? "ASE # or License / Certification #" : "ASE # or License / Certification # (for 🏁 Certified)"}</Text>
+        <Text style={labelStyle}>{alreadyVerified ? "ASE # or License / Certification #" : "ASE # or License / Certification # (for 🏁 Credential Reviewed)"}</Text>
         <TextInput
           placeholder="e.g. ASE A1–A8 #12345"
           placeholderTextColor={colors.textMuted}

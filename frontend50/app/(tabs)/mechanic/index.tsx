@@ -62,16 +62,16 @@ export default function MechanicDashboard() {
         >
           <Text style={{ fontSize: 28 }}>🏁</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: "#fcd34d", fontSize: 15, fontWeight: "700" }}>Get Verified & Appear on the Map</Text>
+            <Text style={{ color: "#fcd34d", fontSize: 15, fontWeight: "700" }}>Get a Badge & Appear on the Map</Text>
             <Text style={{ color: "#9ca3af", fontSize: 13, marginTop: 3 }}>
-              Verified mechanics get a badge and a highlighted pin on Near Me, and more trust from customers. Tap to apply.
+              Send a certification number or a work photo for a badge and a highlighted pin on Near Me. Tap to apply.
             </Text>
           </View>
           <Text style={{ color: "#f59e0b", fontSize: 18 }}>›</Text>
         </TouchableOpacity>
       )}
 
-      {/* CERTIFIED UPGRADE — Verified (blue ✓) mechanics can add a license for gold */}
+      {/* GOLD UPGRADE — Work Photo (blue 📷) mechanics can add a license number for 🏁 Credential Reviewed */}
       {user?.isVerified && !(user as any)?.isCertified && (
         <TouchableOpacity
           onPress={() => router.push("/(tabs)/mechanic/verify")}
@@ -79,9 +79,9 @@ export default function MechanicDashboard() {
         >
           <Text style={{ fontSize: 24 }}>🏁</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: "#fcd34d", fontSize: 14, fontWeight: "700" }}>Go gold: get Certified</Text>
+            <Text style={{ color: "#fcd34d", fontSize: 14, fontWeight: "700" }}>Go gold: Credential Reviewed</Text>
             <Text style={{ color: "#9ca3af", fontSize: 12, marginTop: 3 }}>
-              You're a ✓ Verified Mechanic. Add your ASE or state license number for the gold 🏁 Certified badge and pin.
+              You have the 📷 Work Photo Reviewed badge. Add your ASE or state license number for the gold 🏁 Credential Reviewed badge and pin.
             </Text>
           </View>
           <Text style={{ color: "#f59e0b", fontSize: 18 }}>›</Text>

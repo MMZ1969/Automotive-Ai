@@ -614,8 +614,8 @@ export async function verifyMechanic(req, res) {
         message: !approved
           ? "Your verification request needs more info. Please resubmit with your ASE number or a photo of your work ID, uniform, or business card."
           : certified
-            ? "🏁 You're a Certified Mechanic! Your gold badge is live on your profile and the Near Me map."
-            : "✓ You're a Verified Mechanic! Your badge is live and you show on the Near Me map. Add your ASE or license number any time to become Certified (gold 🏁).",
+            ? "🏁 Your badge is live: Credential Reviewed. It shows on your profile and the Near Me map. (We reviewed the number you sent by hand; we don't confirm it with the issuer.)"
+            : "📷 Your badge is live: Work Photo Reviewed. You show on the Near Me map. Add your ASE or license number any time for the gold 🏁 Credential Reviewed badge.",
       });
     } catch (notifyErr) {
       console.error("VERIFY RESULT NOTIFY ERROR:", notifyErr);

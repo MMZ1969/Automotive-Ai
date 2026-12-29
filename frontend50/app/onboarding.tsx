@@ -10,7 +10,7 @@ const SLIDES = [
   { id: "2", emoji: "🤖", title: "AI Diagnostics", subtitle: "Describe a problem (or just speak it) and get an instant diagnosis: likely causes, severity, repair steps, suggested parts, and how-to videos." },
   { id: "3", emoji: "📣", title: "Community Feed", subtitle: "Share your builds, follow other gearheads, join local car shows, and climb the rep leaderboard." },
   { id: "4", emoji: "🛒", title: "Parts & Jobs", subtitle: "Buy and sell parts in the marketplace. DIYers can post jobs and hire help — mechanics can find work nearby." },
-  { id: "5", emoji: "🏁", title: "Mechanics: Get Verified", subtitle: "A pro? Submit your credentials to earn the verified badge, appear on the Near Me map, and land more job requests." },
+  { id: "5", emoji: "🏁", title: "Mechanics: Get a Badge", subtitle: "A pro? Send us your certification number or a work photo for a badge, appear on the Near Me map, and land more job requests." },
 ];
 
 export default function OnboardingScreen() {

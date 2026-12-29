@@ -16,6 +16,33 @@ router.get("/admin/all", authMiddleware, getAllUsers);
 router.post("/:id/ban", authMiddleware, banUser);
 router.get("/:id/profile", authMiddleware, getUserProfile);
 router.get("/:id/mechanic-stats", authMiddleware, getMechanicStats);
+// Badge details for the tap-for-details note (1.0.34, attorney memo 12/27).
+// reviewedAt comes from the newest approved entry in verificationHistory
+// (kept since 12/20); null for older approvals, and the note then has no date.
+router.get("/:id/badge", authMiddleware, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Bad id" });
+    const u = await prisma.user.findUnique({
+      where: { id },
+      select: { role: true, isVerified: true, isCertified: true, verificationHistory: true },
+    });
+    if (!u || u.role !== "MECHANIC" || !u.isVerified) return res.json({ tier: null, reviewedAt: null });
+    const tier = u.isCertified ? "certified" : "verified";
+    let reviewedAt = null;
+    try {
+      const history = JSON.parse(u.verificationHistory || "[]");
+      const match = history
+        .filter((h) => h && h.decision === "approved" && (tier === "verified" || h.level === "certified"))
+        .pop();
+      reviewedAt = match?.reviewedAt ?? null;
+    } catch {}
+    res.json({ tier, reviewedAt });
+  } catch (err) {
+    console.error("BADGE INFO ERROR:", err);
+    res.status(500).json({ error: "Could not load badge details" });
+  }
+});
 router.post("/push-token", authMiddleware, savePushToken);
 router.post("/availability", authMiddleware, async (req, res) => {
   try {

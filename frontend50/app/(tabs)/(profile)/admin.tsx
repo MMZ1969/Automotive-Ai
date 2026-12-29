@@ -161,15 +161,15 @@ export default function AdminPanel() {
   useFocusEffect(useCallback(() => { setLoading(true); fetchData(); }, [view, reportFilter, diagDays]));
   const onRefresh = () => { setRefreshing(true); fetchData(); };
 
-  // level: "verified" = blue ✓ (proven working mechanic, no license),
-  //        "certified" = gold 🏁 (license / ASE number checked)
+  // level: "verified" = blue 📷 Work Photo Reviewed (a photo of professional work),
+  //        "certified" = gold 🏁 Credential Reviewed (certificate / license number reviewed)
   const handleVerify = async (userId: number, name: string, approved: boolean, level?: "verified" | "certified") => {
-    const badge = level === "certified" ? "🏁 Certified Mechanic (gold)" : "✓ Verified Mechanic (blue)";
+    const badge = level === "certified" ? "🏁 Credential Reviewed (gold)" : "📷 Work Photo Reviewed (blue)";
     Alert.alert(
-      approved ? `Approve: ${level === "certified" ? "Certified" : "Verified"}` : "❌ Deny Verification",
+      approved ? `Approve: ${level === "certified" ? "Credential Reviewed" : "Work Photo Reviewed"}` : "❌ Deny Badge Request",
       approved
         ? `Give ${name} the ${badge} badge?`
-        : `Deny ${name}'s request? (If they're already Verified, they keep that.)`,
+        : `Deny ${name}'s request? (If they already have the 📷 Work Photo badge, they keep it.)`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -340,7 +340,7 @@ export default function AdminPanel() {
 
                 {/* APPROVE / DENY BUTTONS */}
                 {item.isVerified && (
-                  <Text style={{ color: "#93c5fd", fontSize: 12, fontWeight: "700", marginBottom: 10 }}>Already ✓ Verified. This is a request to become 🏁 Certified.</Text>
+                  <Text style={{ color: "#93c5fd", fontSize: 12, fontWeight: "700", marginBottom: 10 }}>Already 📷 Work Photo Reviewed. This is a request for 🏁 Credential Reviewed.</Text>
                 )}
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   {!item.isVerified && (
@@ -348,14 +348,14 @@ export default function AdminPanel() {
                       onPress={() => handleVerify(item.id, item.name, true, "verified")}
                       style={{ flex: 1, backgroundColor: "#1e3a8a", borderWidth: 1, borderColor: "#60a5fa", padding: 12, borderRadius: 10, alignItems: "center" }}
                     >
-                      <Text style={{ color: "white", fontWeight: "700", fontSize: 13 }}>✓ Verified</Text>
+                      <Text style={{ color: "white", fontWeight: "700", fontSize: 13 }}>📷 Work Photo</Text>
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity
                     onPress={() => handleVerify(item.id, item.name, true, "certified")}
                     style={{ flex: 1, backgroundColor: "#3a2600", borderWidth: 1, borderColor: details.licenseNumber ? "#f59e0b" : "#f59e0b55", padding: 12, borderRadius: 10, alignItems: "center", opacity: details.licenseNumber ? 1 : 0.6 }}
                   >
-                    <Text style={{ color: "#fde68a", fontWeight: "700", fontSize: 13 }}>🏁 Certified</Text>
+                    <Text style={{ color: "#fde68a", fontWeight: "700", fontSize: 13 }}>🏁 Credential</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleVerify(item.id, item.name, false)}
@@ -365,7 +365,7 @@ export default function AdminPanel() {
                   </TouchableOpacity>
                 </View>
                 {!details.licenseNumber && (
-                  <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 6 }}>No license / cert # given, so Verified is the usual choice.</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 6 }}>No license / cert # given, so 📷 Work Photo is the usual choice. It needs a photo of professional work.</Text>
                 )}
               </View>
             );
@@ -616,8 +616,8 @@ export default function AdminPanel() {
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <Text style={{ color: colors.textMuted, fontSize: 11 }}>{item.role}</Text>
-                  {item.isCertified ? <Text style={{ color: "#f59e0b", fontSize: 11, marginTop: 2 }}>🏁 Certified</Text>
-                    : item.isVerified ? <Text style={{ color: "#60a5fa", fontSize: 11, marginTop: 2 }}>✓ Verified</Text> : null}
+                  {item.isCertified ? <Text style={{ color: "#f59e0b", fontSize: 11, marginTop: 2 }}>🏁 Credential Reviewed</Text>
+                    : item.isVerified ? <Text style={{ color: "#60a5fa", fontSize: 11, marginTop: 2 }}>📷 Work Photo Reviewed</Text> : null}
                   {item.isAdmin && <Text style={{ color: colors.blue, fontSize: 11, marginTop: 2 }}>👑 Admin</Text>}
                 </View>
               </View>

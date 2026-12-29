@@ -27,7 +27,7 @@ interface MechanicPin {
   isCertified: boolean;
 }
 
-// Pin color/emoji by badge level: gold 🏁 Certified, blue ✓ Verified, grey 🔧 Mechanic
+// Pin color/emoji by badge level: gold 🏁 Credential Reviewed, blue 📷 Work Photo Reviewed, grey 🔧 Mechanic
 const pinStyle = (m: { isVerified: boolean; isCertified: boolean }) =>
   TIER_STYLE[m.isCertified ? "certified" : m.isVerified ? "verified" : "mechanic"];
 
@@ -220,6 +220,7 @@ export default function NearMe() {
                 <View style={{ backgroundColor: colors.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: pinStyle(mechanic).color, minWidth: 140 }}>
                   <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>{mechanic.name}</Text>
                   {mechanic.isVerified && <Text style={{ color: pinStyle(mechanic).color, fontSize: 10, fontWeight: "700" }}>{pinStyle(mechanic).emoji} {pinStyle(mechanic).label}</Text>}
+                  {mechanic.isVerified && <Text style={{ color: "#9ca3af", fontSize: 10, fontStyle: "italic" }}>{pinStyle(mechanic).limit}</Text>}
                   <Text style={{ color: colors.textSecondary, fontSize: 11, marginTop: 2 }}>📍 {mechanic.location}</Text>
                 </View>
               </Callout>

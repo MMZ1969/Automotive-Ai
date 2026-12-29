@@ -342,8 +342,8 @@ export default function Feed() {
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 14 }}>🏁 Get verified</Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>Earn the badge and start landing jobs nearby</Text>
+              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 14 }}>🏁 Apply for a badge</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>Get on the Near Me map and start landing jobs nearby</Text>
             </View>
             <Text style={{ color: colors.blue, fontSize: 20 }}>→</Text>
           </TouchableOpacity>

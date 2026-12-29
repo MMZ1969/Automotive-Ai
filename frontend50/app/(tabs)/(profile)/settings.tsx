@@ -246,13 +246,13 @@ export default function Settings() {
       {/* VERIFICATION SECTION */}
       {isMechanic && (
         <>
-          <Text style={sectionTitle}>Verification</Text>
+          <Text style={sectionTitle}>Mechanic Badge</Text>
           <View style={card}>
             {(user as any)?.isCertified ? (
               <View style={row}>
                 <View>
-                  <Text style={labelStyle}>🏁 Certified Mechanic</Text>
-                  <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>Your license / certification is verified</Text>
+                  <Text style={labelStyle}>🏁 Credential Reviewed</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>We reviewed your certification or license number by hand</Text>
                 </View>
                 <Text style={{ color: colors.green, fontSize: 13 }}>Active</Text>
               </View>
@@ -260,14 +260,14 @@ export default function Settings() {
               <>
                 <View style={row}>
                   <View>
-                    <Text style={labelStyle}>✓ Verified Mechanic</Text>
-                    <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>You're confirmed as a working mechanic</Text>
+                    <Text style={labelStyle}>📷 Work Photo Reviewed</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>We reviewed your work photo by hand</Text>
                   </View>
                   <Text style={{ color: colors.green, fontSize: 13 }}>Active</Text>
                 </View>
                 <TouchableOpacity style={row} onPress={() => router.push("/(tabs)/mechanic/verify" as any)}>
                   <View style={{ flex: 1 }}>
-                    <Text style={labelStyle}>🏁 Get Certified</Text>
+                    <Text style={labelStyle}>🏁 Get Credential Reviewed</Text>
                     <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>Add your ASE or license number for the gold badge</Text>
                   </View>
                   <Text style={{ color: colors.blue, fontSize: 13 }}>Apply →</Text>
@@ -276,8 +276,8 @@ export default function Settings() {
             ) : (
               <TouchableOpacity style={row} onPress={() => router.push("/(tabs)/mechanic/verify" as any)}>
                 <View>
-                  <Text style={labelStyle}>⭐ Get Verified</Text>
-                  <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>Submit credentials for a verified badge</Text>
+                  <Text style={labelStyle}>⭐ Apply for a Badge</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>Send a certification number or a work photo</Text>
                 </View>
                 <Text style={{ color: colors.blue, fontSize: 13 }}>Apply →</Text>
               </TouchableOpacity>
