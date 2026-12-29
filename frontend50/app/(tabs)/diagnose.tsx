@@ -6,6 +6,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Speech from "expo-speech";
+import AiWarning from "@components/AiWarning";
+import { aiWarningLevel, aiWarningText, diagnosisTexts, SPEC_WARNING } from "@lib/aiWarning";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator, Alert, Image, Linking,
@@ -45,8 +47,9 @@ function starterQuestions(v: any): string[] {
   ];
 }
 
-function buildReadAloudScript(result: any): string {
+function buildReadAloudScript(result: any, warning: string): string {
   const parts: (string | null)[] = [
+    warning, // read first (attorney memo: warnings are read aloud too)
     result.summary,
     result.severity ? `Severity: ${result.severity}.` : null,
     result.estimatedCost ? `Estimated cost: ${result.estimatedCost}.` : null,
@@ -168,7 +171,7 @@ export default function Diagnose() {
       return;
     }
     if (!result) return;
-    const script = buildReadAloudScript(result);
+    const script = buildReadAloudScript(result, aiWarningText(aiWarningLevel(diagnosisTexts(result, query))));
     setIsSpeaking(true);
     Speech.speak(script, {
       rate: 0.95,
@@ -257,14 +260,18 @@ finally { setLoading(false); diagnoseInFlight.current = false; }
   const handleShareToFeed = () => {
     if (!result) return;
     const vehicle = selectedVehicle ? `${selectedVehicle.year} ${selectedVehicle.make} ${selectedVehicle.model}` : null;
-    const content = [
+    const build = (withTip: boolean) => [
       vehicle ? `🚗 ${vehicle}` : null,
       `🔧 ${result.summary}`,
       `⚠️ Severity: ${result.severity}`,
       `💰 Est. Cost: ${result.estimatedCost}`,
-      result.proTip ? `💡 Pro Tip: ${result.proTip}` : null,
+      withTip && result.proTip ? `💡 Pro Tip: ${result.proTip}` : null,
+      `⚠️ ${SPEC_WARNING}`,
       `\n#AutoAI #CarDiagnosis #DIY`,
     ].filter(Boolean).join("\n");
+    // The warning line stays; drop the tip first if the post gets long (500-char posts)
+    let content = build(true);
+    if (content.length > 500) content = build(false);
 
     router.push({
       pathname: "/(tabs)/create",
@@ -283,7 +290,7 @@ finally { setLoading(false); diagnoseInFlight.current = false; }
       vehicle ? `🚗 ${vehicle}` : null,
       `❓ ${clip(query.trim(), 120)}`,
       ``,
-      `🤖 AutoAI thinks: ${clip(result.summary, 90)}`,
+      `🤖 AutoAI thinks (AI, may be wrong): ${clip(result.summary, 90)}`,
       ...(result.causes || []).slice(0, nCauses).map((c: string, i: number) => `${i + 1}. ${clip(c, 60)}`),
       ``,
       `Mechanics — does this sound right? What would you check first?`,
@@ -532,6 +539,9 @@ finally { setLoading(false); diagnoseInFlight.current = false; }
               </Text>
             </TouchableOpacity>
 
+            {/* Above every spec, always visible, not dismissible (attorney memo 12/27) */}
+            <AiWarning level={aiWarningLevel(diagnosisTexts(result, query))} />
+
             <View style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16 }}>
               <Text style={{ color: colors.text, fontSize: 18, fontWeight: "700", marginBottom: 8 }}>{result.summary}</Text>
               <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
@@ -545,7 +555,6 @@ finally { setLoading(false); diagnoseInFlight.current = false; }
                   <Text style={{ color: colors.textSecondary, fontWeight: "700" }}>🔧 {result.diyDifficulty}</Text>
                 </View>
               </View>
-              <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 10, fontStyle: "italic" }}>⚠️ AI diagnosis is for informational purposes only. Always consult a certified mechanic for safety critical repairs.</Text>
             </View>
 
             <View style={{ backgroundColor: "#1a0a0a", borderRadius: 16, borderWidth: 1, borderColor: "#ef444433", padding: 16 }}>

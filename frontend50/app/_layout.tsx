@@ -9,7 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 const PUBLIC_ROUTES = ["forgot-password", "reset-password", "change-password", "guidelines"];
@@ -100,11 +100,20 @@ function RouteGuard() {
     return <BannedScreen />;
   }
 
-  if (user && terms.status && !terms.status.accepted && !PUBLIC_ROUTES.includes(segments[0])) {
-    return <TermsGate status={terms.status} onAccepted={terms.markAccepted} onStale={terms.reload} />;
-  }
+  // Drawn on top of the app, not instead of it: unmounting <Slot /> resets the
+  // router and remounts every screen (and their API calls) each time.
+  const showTerms = !!(user && terms.status && !terms.status.accepted && !PUBLIC_ROUTES.includes(segments[0]));
 
-  return <Slot />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Slot />
+      {showTerms && terms.status && (
+        <View style={StyleSheet.absoluteFill}>
+          <TermsGate status={terms.status} onAccepted={terms.markAccepted} onStale={terms.reload} />
+        </View>
+      )}
+    </View>
+  );
 }
 
 export default function RootLayout() {

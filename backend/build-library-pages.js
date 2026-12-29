@@ -14,6 +14,7 @@ import { PrismaClient } from "@prisma/client";
 import { mkdirSync, writeFileSync, rmSync, existsSync } from "fs";
 import path from "path";
 import { slugify, displayName, stepText } from "./library-lib.js";
+import { aiWarningLevel, aiWarningText, diagnosisTexts } from "./src/lib/aiWarning.js";
 
 const prisma = new PrismaClient();
 const SITE = "https://automotiveai.app";
@@ -102,6 +103,14 @@ function cta(vehicleName) {
 }
 
 // ── Problem page ─────────────────────────────────────────────────────────────
+// Attorney memo 12/27: the AI warning goes above the specs on published guides
+// too, in text at least as large as the answer. Inline styles so it can't be
+// hidden by a stylesheet change.
+function aiWarningBox(level) {
+  const safety = level === "safety";
+  return `<div class="ai-warning" role="alert" style="margin:16px 0;padding:14px 16px;border-radius:12px;border:1.5px solid ${safety ? "#ef4444" : "#f59e0b"};background:${safety ? "#2a0a0a" : "#2a1f00"};color:${safety ? "#fecaca" : "#fde68a"};font-size:1.05em;line-height:1.5;font-weight:${safety ? 700 : 600}">⚠️ ${esc(aiWarningText(level))}</div>`;
+}
+
 function problemPage(r, siblings) {
   const res = r.result || {};
   const make = displayName(r.makeName), model = displayName(r.modelName);
@@ -139,6 +148,7 @@ function problemPage(r, siblings) {
       <h1>${esc(title)}</h1>
       ${r.publicQuestion ? `<p class="question"><span>Question</span>${esc(r.publicQuestion)}</p>` : ""}
       <p class="byline">AI-generated answer · <strong>Reviewed by ${REVIEWER}</strong>, AutoAI founder · ${esc(niceDate(r.publishedAt))}</p>
+      ${aiWarningBox(aiWarningLevel(diagnosisTexts(res, r.publicQuestion || r.title)))}
 
       <div class="facts">
         ${sev ? `<div class="fact"><span>Severity</span><b style="color:${SEV_COLOR[sev] || "#9ca3af"}">${esc(sev)}</b></div>` : ""}

@@ -12,7 +12,7 @@ import { useAuth } from "@context/AuthContext";
 import { useTheme } from "@context/ThemeContext";
 import api from "@lib/api";
 import { track } from "@lib/track";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Linking, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -26,22 +26,35 @@ export type TermsStatus = {
 };
 
 // Loads the status for the signed-in user. null = not needed / unknown.
+// A failed check (offline, 429 from the rate limiter) is retried every 20 s,
+// up to 6 times, so a busy moment at login doesn't skip the screen for the
+// whole session. Until a check succeeds the app runs normally (fail open).
+const RETRY_MS = 20000;
+const MAX_TRIES = 6;
+
 export function useTermsStatus(userId: number | undefined) {
   const [status, setStatus] = useState<TermsStatus | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const load = async () => {
+  const load = async (attempt = 1) => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
     if (!userId) { setStatus(null); return; }
     try {
       const res = await api.get("/api/terms/status");
       setStatus(res.data as TermsStatus);
     } catch {
-      setStatus(null); // fail open
+      // Keep whatever we last knew; try again shortly.
+      if (attempt < MAX_TRIES) timer.current = setTimeout(() => load(attempt + 1), RETRY_MS);
     }
   };
 
-  useEffect(() => { load(); }, [userId]);
+  useEffect(() => {
+    setStatus(null); // a different (or no) user: forget the last one's status
+    load();
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, [userId]);
 
-  return { status, reload: load, markAccepted: () => setStatus((s) => (s ? { ...s, accepted: true } : s)) };
+  return { status, reload: () => load(), markAccepted: () => setStatus((s) => (s ? { ...s, accepted: true } : s)) };
 }
 
 export default function TermsGate({ status, onAccepted, onStale }: { status: TermsStatus; onAccepted: () => void; onStale: () => void }) {

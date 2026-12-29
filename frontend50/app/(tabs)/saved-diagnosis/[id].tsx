@@ -1,4 +1,6 @@
 import { useTheme } from "@context/ThemeContext";
+import AiWarning from "@components/AiWarning";
+import { aiWarningLevel, diagnosisTexts } from "@lib/aiWarning";
 import api from "@lib/api";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -80,6 +82,11 @@ export default function SavedDiagnosisDetail() {
       <Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 16 }}>
         Saved {new Date(saved.createdAt).toLocaleDateString()}
       </Text>
+
+      {/* AI warning: above every spec, always visible (attorney memo 12/27) */}
+      <View style={{ marginBottom: 14 }}>
+        <AiWarning level={aiWarningLevel(diagnosisTexts(saved, saved.query || saved.question))} />
+      </View>
 
       {/* Summary Card */}
       <View style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 14 }}>
