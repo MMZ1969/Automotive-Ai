@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { logPoints } from "../lib/points.js";
 import { TEST_ACCOUNT_EMAILS, hideTestAccountsExceptViewer } from "../lib/testAccounts.js";
+import { checkComment, isTrustedFlagger } from "../lib/commentCheck.js";
 import { rejectBlockedWords } from "../lib/wordFilter.js";
 import { createAndSendNotification } from "./notification.controller.js";
 
@@ -83,6 +84,8 @@ export const getPostById = async (req, res) => {
       },
     });
     if (!post) return res.status(404).json({ error: "Post not found" });
+    // Nobody is told their own comment is collapsed for others.
+    for (const c of post.comments) if (c.userId === viewerId) c.lowValue = false;
     res.json(post);
 
     // Opening a post counts as reading its notifications (question, comment,
@@ -314,6 +317,7 @@ export const addComment = async (req, res) => {
     });
 
     res.json(comment);
+    checkComment(comment.id); // after responding; never throws
 
     const post = await prisma.post.findUnique({ where: { id: postId } });
     if (post && post.userId !== userId) {
@@ -363,6 +367,7 @@ export const addReply = async (req, res) => {
     });
 
     res.json(reply);
+    checkComment(reply.id); // after responding; never throws
 
     (async () => {
       try {
@@ -438,6 +443,24 @@ export const toggleCommentLike = async (req, res) => {
 
       res.json({ liked: true });
 
+      // A 🏁 from the person who asked, or a reviewed mechanic, brings a
+      // collapsed comment back for good.
+      if (comment.lowValue && comment.userId !== userId) {
+        (async () => {
+          try {
+            const [flagger, post] = await Promise.all([
+              prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, isVerified: true } }),
+              prisma.post.findUnique({ where: { id: comment.postId }, select: { userId: true } }),
+            ]);
+            if (isTrustedFlagger(flagger, post?.userId)) {
+              await prisma.comment.updateMany({ where: { id: commentId }, data: { lowValue: false } });
+            }
+          } catch (err) {
+            console.error("COMMENT UNHIDE ERROR:", err);
+          }
+        })();
+      }
+
       if (comment.userId !== userId) {
         (async () => {
           try {
@@ -498,6 +521,7 @@ export const updateComment = async (req, res) => {
       select: { id: true, content: true, editedAt: true },
     });
     res.json(updated);
+    checkComment(commentId); // the new wording gets a new rating
   } catch (err) {
     console.error("UPDATE COMMENT ERROR:", err);
     res.status(500).json({ error: "Failed to update comment" });
