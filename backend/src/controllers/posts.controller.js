@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { logPoints } from "../lib/points.js";
 import { TEST_ACCOUNT_EMAILS, hideTestAccountsExceptViewer } from "../lib/testAccounts.js";
+import { rejectBlockedWords } from "../lib/wordFilter.js";
 import { createAndSendNotification } from "./notification.controller.js";
 
 // Fields of another user that are safe to send to any client. Never `user: true`:
@@ -107,6 +108,7 @@ export const createPost = async (req, res) => {
     if (!content || content.trim() === "") {
       return res.status(400).json({ error: "Post content cannot be empty" });
     }
+    if (rejectBlockedWords(res, content, "post", userId)) return;
     const validTypes = ["VANITY", "QUESTION", "SERVICE", "BEFORE_AFTER"];
     const type = validTypes.includes(postType) ? postType : "VANITY";
     const post = await prisma.post.create({
@@ -191,6 +193,7 @@ export const updatePost = async (req, res) => {
     if (existing.userId !== req.user.id) {
       return res.status(403).json({ error: "Not authorized to edit this post" });
     }
+    if (rejectBlockedWords(res, content, "post edit", req.user.id)) return;
 
     const post = await prisma.post.update({ where: { id }, data: { content } });
     res.json(post);
@@ -303,6 +306,7 @@ export const addComment = async (req, res) => {
     if (!content || content.trim() === "") {
       return res.status(400).json({ error: "Comment content cannot be empty" });
     }
+    if (rejectBlockedWords(res, content, "comment", userId)) return;
 
     const comment = await prisma.comment.create({
       data: { content, userId, postId },
@@ -351,6 +355,7 @@ export const addReply = async (req, res) => {
     if (!content || content.trim() === "") {
       return res.status(400).json({ error: "Reply cannot be empty" });
     }
+    if (rejectBlockedWords(res, content, "reply", userId)) return;
 
     const reply = await prisma.comment.create({
       data: { content, userId, postId, parentId },
@@ -485,6 +490,7 @@ export const updateComment = async (req, res) => {
     if (existing.content === content) {
       return res.json({ id: commentId, content, unchanged: true });
     }
+    if (rejectBlockedWords(res, content, "comment edit", req.user.id)) return;
 
     const updated = await prisma.comment.update({
       where: { id: commentId },

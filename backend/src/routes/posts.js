@@ -2,6 +2,7 @@
 import express from "express";
 import * as postsController from "../controllers/posts.controller.js";
 import { reportPost } from "../controllers/posts.controller.js";
+import { reportComment } from "../controllers/reports.controller.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -21,6 +22,7 @@ router.post("/:id/comments/:commentId/like", authMiddleware, postsController.tog
 router.put("/:id/comments/:commentId", authMiddleware, postsController.updateComment);
 router.delete("/:id/comments/:commentId", authMiddleware, postsController.deleteComment);
 router.post("/:id/report", authMiddleware, reportPost);
+router.post("/:id/comments/:commentId/report", authMiddleware, reportComment);
 router.post("/:id/pin", authMiddleware, postsController.togglePinPost);
 
 export default router;

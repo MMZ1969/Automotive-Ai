@@ -266,11 +266,16 @@ model Report {
   reporterId     Int
   postId         Int?
   jobId          Int?
+  // Reported comment/reply or private message (1.0.36). Plain ids, no foreign
+  // key, so deleting content never trips on a report; targetSnapshot and
+  // targetOwnerId are saved when the report is filed.
+  commentId      Int?
+  messageId      Int?
   reason         String
   createdAt      DateTime  @default(now())
   // Moderation workflow: OPEN until an admin acts, then RESOLVED or DISMISSED.
   status         String    @default("OPEN")
-  resolution     String?   // DISMISSED | POST_REMOVED | POST_REMOVED_OWNER_BANNED | OWNER_BANNED | REPORTER_BANNED
+  resolution     String?   // DISMISSED | POST_REMOVED | POST_REMOVED_OWNER_BANNED | OWNER_BANNED | REPORTER_BANNED | COMMENT_REMOVED[_OWNER_BANNED] | MESSAGE_REMOVED[_OWNER_BANNED]
   resolvedAt     DateTime?
   resolvedById   Int?
   // Kept when a reported post is removed (postId is nulled), so the record survives.
@@ -279,6 +284,9 @@ model Report {
   reporter       User      @relation("Reporter", fields: [reporterId], references: [id])
   post           Post?     @relation(fields: [postId], references: [id])
   job            Job?      @relation(fields: [jobId], references: [id])
+
+  @@index([commentId])
+  @@index([messageId])
 }
 
 model Job {

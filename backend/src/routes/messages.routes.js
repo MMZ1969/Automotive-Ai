@@ -1,6 +1,8 @@
 import express from "express";
 import { sendPushNotification } from "../controllers/notification.controller.js";
+import { reportMessage } from "../controllers/reports.controller.js";
 import prisma from "../lib/prisma.js";
+import { rejectBlockedWords } from "../lib/wordFilter.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -132,6 +134,7 @@ router.post("/conversations/:id/messages", authMiddleware, async (req, res) => {
     if ((!content || content.trim() === "") && !mediaUrl) {
       return res.status(400).json({ error: "Message cannot be empty" });
     }
+    if (rejectBlockedWords(res, content, "message", userId)) return;
 
     // Verify user is part of this conversation
     const conversation = await prisma.conversation.findUnique({
@@ -218,6 +221,9 @@ router.post("/conversations/:id/messages", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "Failed to send message" });
   }
 });
+
+// POST report a message you received (1.0.36)
+router.post("/:messageId/report", authMiddleware, reportMessage);
 
 // GET unread message count
 router.get("/unread-count", authMiddleware, async (req, res) => {

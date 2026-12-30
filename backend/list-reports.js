@@ -1,5 +1,5 @@
 // list-reports.js — READ ONLY. No writes, no deletes.
-// Lists submitted reports (post/job) with reporter details, cross-referenced
+// Lists submitted reports (post/job/comment/message) with reporter details, cross-referenced
 // against the same bot-shape heuristic used in bot-burst-report.js, so you
 // can quickly see whether a report came from a likely-bot account.
 //
@@ -51,6 +51,8 @@ async function main() {
       ? `POST #${r.post.id} (owner ${r.post.userId}): "${(r.post.content || "").slice(0, 50)}${(r.post.content || "").length > 50 ? "..." : ""}"`
       : r.job
       ? `JOB #${r.job.id} (owner ${r.job.userId}): "${r.job.title}"`
+      : r.commentId || r.messageId
+      ? `${r.commentId ? `COMMENT #${r.commentId}` : `MESSAGE #${r.messageId}`} (owner ${r.targetOwnerId}): "${(r.targetSnapshot || "").slice(0, 50)}"`
       : "unknown target";
 
     console.log(
