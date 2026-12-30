@@ -65,7 +65,10 @@ export default function PostDetail() {
       setSubmitting(true);
       await api.post(`/api/posts/${id}/comments`, { content: comment });
       setComment(""); fetchPost();
-    } catch (err) { console.error("COMMENT ERROR:", err); }
+    } catch (err: any) {
+      console.error("COMMENT ERROR:", err);
+      Alert.alert("Couldn't post", err?.response?.data?.error || "Please try again.");
+    }
     finally { setSubmitting(false); }
   };
 
@@ -75,7 +78,10 @@ export default function PostDetail() {
       setSubmittingReply(true);
       await api.post(`/api/posts/${id}/comments/${replyingTo.id}/reply`, { content: replyText });
       setReplyText(""); setReplyingTo(null); fetchPost();
-    } catch (err) { console.error("REPLY ERROR:", err); }
+    } catch (err: any) {
+      console.error("REPLY ERROR:", err);
+      Alert.alert("Couldn't post", err?.response?.data?.error || "Please try again.");
+    }
     finally { setSubmittingReply(false); }
   };
 
@@ -188,7 +194,7 @@ export default function PostDetail() {
       await api.put(`/api/posts/${id}`, { content: editContent });
       setEditModalVisible(false); fetchPost();
       Alert.alert("✅ Post updated!");
-    } catch { Alert.alert("Error", "Could not update post. Try again."); }
+    } catch (err: any) { Alert.alert("Error", err?.response?.data?.error || "Could not update post. Try again."); }
     finally { setSaving(false); }
   };
 
@@ -208,6 +214,26 @@ export default function PostDetail() {
     } catch (err: any) {
       Alert.alert(err?.response?.status === 400 ? "Already Reported" : "Error",
         err?.response?.status === 400 ? "You've already reported this post." : "Could not submit report. Try again.");
+    }
+  };
+
+  // Comments and replies (1.0.36). Android shows at most 3 buttons, so Cancel
+  // is iOS only there; tapping outside closes it (cancelable).
+  const handleReportComment = (commentId: number) => {
+    Alert.alert("Report Comment", "Why are you reporting this comment?", [
+      { text: "Spam", onPress: () => submitCommentReport(commentId, "Spam") },
+      { text: "Inappropriate Content", onPress: () => submitCommentReport(commentId, "Inappropriate Content") },
+      { text: "Harassment", onPress: () => submitCommentReport(commentId, "Harassment") },
+      { text: "Cancel", style: "cancel" },
+    ], { cancelable: true });
+  };
+
+  const submitCommentReport = async (commentId: number, reason: string) => {
+    try {
+      await api.post(`/api/posts/${id}/comments/${commentId}/report`, { reason });
+      Alert.alert("✅ Reported", "Thank you. We'll review this comment within 24 hours.");
+    } catch (err: any) {
+      Alert.alert("Not sent", err?.response?.data?.error || "Could not submit report. Try again.");
     }
   };
 
@@ -440,6 +466,11 @@ export default function PostDetail() {
                       {isReplying ? "✕ Cancel" : `💬 Reply${replies.length > 0 ? ` (${replies.length})` : ""}`}
                     </Text>
                   </TouchableOpacity>
+                  {item.user?.id !== user?.id && (
+                    <TouchableOpacity onPress={() => handleReportComment(item.id)}>
+                      <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>🚩 Report</Text>
+                    </TouchableOpacity>
+                  )}
                   {item.user?.id === user?.id && (
                     <TouchableOpacity onPress={() => handleEditComment(item)}>
                       <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: "700" }}>✏️ Edit</Text>
@@ -478,6 +509,11 @@ export default function PostDetail() {
                             <Text style={{ fontSize: 12 }}>{replyLiked ? "❤️" : "🤍"}</Text>
                             <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "600" }}>{reply.likes?.length || 0}</Text>
                           </TouchableOpacity>
+                          {reply.user?.id !== user?.id && (
+                            <TouchableOpacity onPress={() => handleReportComment(reply.id)}>
+                              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "700" }}>🚩 Report</Text>
+                            </TouchableOpacity>
+                          )}
                           {reply.user?.id === user?.id && (
                             <TouchableOpacity onPress={() => handleEditComment(reply)}>
                               <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "700" }}>✏️ Edit</Text>

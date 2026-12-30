@@ -201,9 +201,9 @@ export default function ChatScreen() {
       setContent("");
       removeAttachment();
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-    } catch (err) {
+    } catch (err: any) {
       console.error("SEND MESSAGE ERROR:", err);
-      Alert.alert("Error", "Could not send message. Try again.");
+      Alert.alert("Error", err?.response?.data?.error || "Could not send message. Try again.");
     } finally {
       setSending(false);
     }
@@ -241,6 +241,25 @@ export default function ChatScreen() {
         }
       }},
     ]);
+  };
+
+  // Report one message you received (1.0.36). Only that message goes to the admins.
+  const handleReportMessage = (messageId: number) => {
+    Alert.alert("Report Message", "Why are you reporting this message? Only this message is sent to AutoAI for review.", [
+      { text: "Spam", onPress: () => submitMessageReport(messageId, "Spam") },
+      { text: "Inappropriate Content", onPress: () => submitMessageReport(messageId, "Inappropriate Content") },
+      { text: "Harassment", onPress: () => submitMessageReport(messageId, "Harassment") },
+      { text: "Cancel", style: "cancel" },
+    ], { cancelable: true });
+  };
+
+  const submitMessageReport = async (messageId: number, reason: string) => {
+    try {
+      await api.post(`/api/messages/${messageId}/report`, { reason });
+      Alert.alert("✅ Reported", "Thank you. We'll review this message within 24 hours. To stop messages from this person, tap ⋯ and Block User.");
+    } catch (err: any) {
+      Alert.alert("Not sent", err?.response?.data?.error || "Could not submit report. Try again.");
+    }
   };
 
   const handleMenuPress = () => {
@@ -349,9 +368,16 @@ export default function ChatScreen() {
                   <View style={{ height: 8 }} />
                 ) : null}
               </View>
-              <Text style={{ color: colors.textMuted, fontSize: 10, marginTop: 3, marginHorizontal: 4 }}>
-                {new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 3, marginHorizontal: 4 }}>
+                <Text style={{ color: colors.textMuted, fontSize: 10 }}>
+                  {new Date(item.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                </Text>
+                {!isMe && (
+                  <TouchableOpacity onPress={() => handleReportMessage(item.id)} hitSlop={8}>
+                    <Text style={{ color: colors.textMuted, fontSize: 10, fontWeight: "600" }}>🚩 Report</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
           );
         }}

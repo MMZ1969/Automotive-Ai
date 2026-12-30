@@ -19,6 +19,10 @@ const RESOLUTION_LABELS: Record<string, string> = {
   POST_REMOVED: "Post removed",
   POST_REMOVED_OWNER_BANNED: "Post removed + author banned",
   OWNER_BANNED: "Author banned",
+  COMMENT_REMOVED: "Comment removed",
+  COMMENT_REMOVED_OWNER_BANNED: "Comment removed + author banned",
+  MESSAGE_REMOVED: "Message removed",
+  MESSAGE_REMOVED_OWNER_BANNED: "Message removed + author banned",
   REPORTER_BANNED: "Dismissed + reporter banned",
 };
 
@@ -416,14 +420,21 @@ export default function AdminPanel() {
           renderItem={({ item }) => {
             const isOpen = item.status === "OPEN";
             const isJob = !!item.job;
-            const owner = item.post?.user ?? item.job?.poster ?? null;
+            // Comment/message reports (1.0.36): the text saved when it was reported,
+            // plus the live row, which is null once it's deleted.
+            const kind: "comment" | "message" | null = item.commentId ? "comment" : item.messageId ? "message" : null;
+            const live = kind === "comment" ? item.comment : kind === "message" ? item.message : null;
+            const canRemove = kind ? !!live : !isJob && !!item.post;
+            const noun = kind ?? "post";
+            const openPostId = item.post?.id ?? item.comment?.postId ?? null;
+            const owner = item.post?.user ?? item.job?.poster ?? item.owner ?? null;
             const reporter = item.reporter;
             const reporterAgeMs = new Date(item.createdAt).getTime() - new Date(reporter.createdAt).getTime();
             const freshReporter = reporterAgeMs < 24 * 60 * 60 * 1000;
             const targetText = isJob
               ? `${item.job.title}${item.job.description ? `\n${item.job.description}` : ""}`
               : item.post?.content ?? item.targetSnapshot ?? "(content unavailable)";
-            const targetRemoved = !isJob && !item.post;
+            const targetRemoved = kind ? !live : !isJob && !item.post;
             const ownerLabel = owner ? `${owner.name || "Unnamed"} (${owner.email})` : "unknown";
             const ownerProtected = !owner || owner.isAdmin || owner.isBanned;
 
@@ -439,14 +450,17 @@ export default function AdminPanel() {
 
                 {/* REPORTED CONTENT */}
                 <TouchableOpacity
-                  disabled={!item.post}
-                  onPress={() => item.post && router.push(`/(tabs)/post/${item.post.id}`)}
+                  disabled={!openPostId}
+                  onPress={() => openPostId && router.push(`/(tabs)/post/${openPostId}`)}
                   style={{ backgroundColor: colors.background, borderRadius: 10, padding: 12, marginBottom: 10, borderWidth: 1, borderColor: colors.border }}
                 >
                   <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: "700", marginBottom: 4 }}>
-                    {isJob ? "REPORTED JOB" : targetRemoved ? "REPORTED POST (REMOVED)" : "REPORTED POST — tap to open"}
+                    {isJob ? "REPORTED JOB" : targetRemoved ? `REPORTED ${noun.toUpperCase()} (REMOVED)` : `REPORTED ${noun.toUpperCase()}${openPostId ? " — tap to open" : ""}`}
                   </Text>
                   <Text style={{ color: colors.text, fontSize: 14 }} numberOfLines={8}>{targetText}</Text>
+                  {kind === "comment" && live && live.content !== item.targetSnapshot && (
+                    <Text style={{ color: "#f59e0b", fontSize: 12, marginTop: 6 }}>Edited since the report. Now: {live.content}</Text>
+                  )}
                   <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 8 }}>
                     by {ownerLabel}{owner?.isBanned ? "  🚫 banned" : ""}{owner?.isAdmin ? "  👑 admin" : ""}
                   </Text>
@@ -477,25 +491,25 @@ export default function AdminPanel() {
                       tone="neutral"
                       onPress={() => handleResolveReport(item, "DISMISS", "Dismiss report", "Mark this report as unfounded? The content stays up.", false)}
                     />
-                    {!isJob && item.post && (
+                    {canRemove && (
                       <ActionButton
-                        label="Remove post"
+                        label={`Remove ${noun}`}
                         tone="danger"
-                        onPress={() => handleResolveReport(item, "REMOVE_CONTENT", "Remove post", "Permanently delete this post, its comments and likes? This closes every report on it and can't be undone.")}
+                        onPress={() => handleResolveReport(item, "REMOVE_CONTENT", `Remove ${noun}`, `Permanently delete this ${kind === "message" ? "message" : kind === "comment" ? "comment and its replies" : "post, its comments and likes"}? This closes every report on it and can't be undone.`)}
                       />
                     )}
-                    {!isJob && item.post && !ownerProtected && (
+                    {canRemove && !ownerProtected && (
                       <ActionButton
                         label="Remove + ban author"
                         tone="solid"
-                        onPress={() => handleResolveReport(item, "REMOVE_AND_BAN_OWNER", "Remove post and ban author", `Delete this post and ban ${ownerLabel}?`)}
+                        onPress={() => handleResolveReport(item, "REMOVE_AND_BAN_OWNER", `Remove ${noun} and ban author`, `Delete this ${noun} and ban ${ownerLabel}?`)}
                       />
                     )}
-                    {isJob && !ownerProtected && (
+                    {(isJob || (kind && !live)) && !ownerProtected && (
                       <ActionButton
-                        label="Ban poster"
+                        label={isJob ? "Ban poster" : "Ban author"}
                         tone="solid"
-                        onPress={() => handleResolveReport(item, "BAN_OWNER", "Ban poster", `Ban ${ownerLabel}?`)}
+                        onPress={() => handleResolveReport(item, "BAN_OWNER", isJob ? "Ban poster" : "Ban author", `Ban ${ownerLabel}?`)}
                       />
                     )}
                     {!reporter.isBanned && (
